@@ -4,6 +4,7 @@ import type { FlowExecutionContext, AiResponseNodeData } from "../types";
 import { createMessagingProvider } from "@/lib/messaging";
 import { generateText, createGateway } from "ai";
 import { decryptSecret } from "@/lib/secrets";
+import { aiReplyLimitReached, AI_REPLY_MARKER } from "../ai-limit";
 
 // Halt the run: continuing would let a downstream Send Message deliver the
 // literal "{{ai_response}}" token to the contact (same pause mechanism as
@@ -74,6 +75,12 @@ export async function executeAiResponse(
     lateConversationId = conversation.late_conversation_id;
   }
 
+  // One contact flooding DMs must not run up the AI bill: no reply past the daily cap.
+  if (await aiReplyLimitReached(supabase, context.conversationId)) {
+    console.warn("AI reply limit reached for conversation:", context.conversationId);
+    return cancelRun(supabase, sessionId);
+  }
+
   // Fetch last N messages from the conversation for context
   const contextMessages = data.contextMessages || 10;
   const { data: recentMessages } = await supabase
@@ -136,7 +143,7 @@ export async function executeAiResponse(
         text,
         attachments: null,
         sent_by_flow_id: context.flowId,
-        sent_by_node_id: null,
+        sent_by_node_id: AI_REPLY_MARKER,
         platform_message_id: response.messageId,
         status: "sent",
       });
@@ -156,6 +163,7 @@ export async function executeAiResponse(
       direction: "outbound",
       text: "[AI response failed]",
       sent_by_flow_id: context.flowId,
+      sent_by_node_id: AI_REPLY_MARKER,
       status: "failed",
     });
 
