@@ -398,6 +398,20 @@ export async function getAgentFlowState(db: Db, workspaceId: string, flowId: str
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * The address a lead sees on the DM button: Thiago's own domain, never the
+ * storage host (Rafa, 07/12/2026). A Cloudflare redirect rule on
+ * thiagoborrelli.com ("Materiais gratuitos") sends /material/<path> to the
+ * file in the `iscas` bucket, so the path here and the bucket path are the
+ * same. The word "isca" never reaches the URL: the lead reads it.
+ */
+export const MATERIAL_BASE_URL = "https://thiagoborrelli.com/material/";
+
+/** The link to put on the button for a PDF stored at `path` in `iscas`. */
+export function materialUrl(path: string): string {
+  return MATERIAL_BASE_URL + path;
+}
+
 /** A storage path that will not collide and reads sensibly in a URL. */
 export function iscaPath(fileName: string, now = new Date()): string {
   const base = fileName
@@ -427,7 +441,7 @@ export async function uploadIsca(db: Db, file: { name: string; bytes: Uint8Array
   if (error) throw new Error(error.message);
 
   const { data } = db.storage.from(ISCAS_BUCKET).getPublicUrl(path);
-  return { path, publicUrl: data.publicUrl };
+  return { path, publicUrl: materialUrl(path), storageUrl: data.publicUrl };
 }
 
 /**
@@ -446,7 +460,12 @@ export async function createIscaUploadUrl(db: Db, fileName: string) {
   if (error || !data) throw new Error(error?.message ?? "Could not create the upload URL.");
 
   const { data: pub } = db.storage.from(ISCAS_BUCKET).getPublicUrl(path);
-  return { path, uploadUrl: data.signedUrl, publicUrl: pub.publicUrl };
+  return {
+    path,
+    uploadUrl: data.signedUrl,
+    publicUrl: materialUrl(path),
+    storageUrl: pub.publicUrl,
+  };
 }
 
 function isPdf(bytes: Uint8Array): boolean {

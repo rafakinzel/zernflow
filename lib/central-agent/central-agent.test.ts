@@ -10,6 +10,7 @@ import {
 } from "./flow-template";
 import {
   ConflictError,
+  createIscaUploadUrl,
   createDraftFlow,
   getAgentFlowState,
   iscaPath,
@@ -435,8 +436,19 @@ describe("uploading a PDF", () => {
     const out = await uploadIsca(db.client, { name: "Guia Super Saver.pdf", bytes: pdf });
     expect(db.storageOps[0]).toMatchObject({ op: "upload", bucket: "iscas" });
     expect((db.storageOps[0].options as any).upsert).toBe(false);
-    expect(out.publicUrl).toContain("/public/iscas/");
     expect(out.path).toMatch(/^\d{4}-\d{2}\/\d+-guia-super-saver\.pdf$/);
+    // The lead sees Thiago's domain, and the path matches the bucket's.
+    expect(out.publicUrl).toBe(`https://thiagoborrelli.com/material/${out.path}`);
+    expect(out.publicUrl).not.toMatch(/supabase|isca/i);
+    expect(out.storageUrl).toContain(`/public/iscas/${out.path}`);
+  });
+
+  it("gives the same thiagoborrelli.com link for a big PDF sent straight to storage", async () => {
+    const db = fakeDb();
+    const out = await createIscaUploadUrl(db.client, "Checklist Casa.pdf");
+    expect(db.storageOps[0]).toMatchObject({ op: "signed", bucket: "iscas", path: out.path });
+    expect(out.publicUrl).toBe(`https://thiagoborrelli.com/material/${out.path}`);
+    expect(out.storageUrl).toContain(`/public/iscas/${out.path}`);
   });
 
   it("refuses what is not a PDF", async () => {
