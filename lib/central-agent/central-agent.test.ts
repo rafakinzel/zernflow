@@ -690,6 +690,7 @@ describe("what the door can never do", () => {
       .sort();
     expect(routes).toEqual([
       "conversas/route.ts GET",
+      "flows/[flowId]/link-material/route.ts POST",
       "flows/[flowId]/route.ts GET",
       "flows/checar/route.ts POST",
       "flows/route.ts POST",
@@ -705,7 +706,10 @@ describe("what the door can never do", () => {
   });
 
   it("never updates, upserts, publishes, or switches a trigger on", () => {
-    for (const file of sources) {
+    // The one exception (Rafa, 07/12/2026): link-material.ts moves the PDF
+    // link of a flow that is not on, and nothing else. Its own test below
+    // pins exactly what it may write.
+    for (const file of sources.filter((f) => !f.endsWith("link-material.ts"))) {
       // Hashing the key is the one `.update(` that is not a row update.
       const src = readFileSync(file, "utf8").replace(/createHash\([^)]*\)\s*\.update\(/g, "");
       const where = relative(ROOT, file);
@@ -718,6 +722,21 @@ describe("what the door can never do", () => {
       expect(src, where).not.toMatch(/\.from\(["'](contacts|conversations|messages|flow_sessions|scheduled_jobs|contact_channels|broadcasts)["']\)/);
       expect(src, where).not.toMatch(/createMessagingProvider|executeFlow/);
     }
+  });
+
+  it("writes to a flow in one place only: the PDF link of a flow that is not on", () => {
+    const file = join(ROOT, "lib", "central-agent", "link-material.ts");
+    const src = readFileSync(file, "utf8");
+    // One guarded update of the graph, after a backup and after refusing a live flow.
+    expect(src.match(/\.update\(/g)).toHaveLength(1);
+    expect(src).toMatch(/\.update\(\{ nodes, updated_at: [^}]+\}\)/);
+    expect(src).toMatch(/\.eq\("updated_at", flow\.updated_at\)/);
+    expect(src.indexOf("zf_flow_backups")).toBeLessThan(src.indexOf(".update("));
+    expect(src.indexOf('state.state === "ativo"')).toBeLessThan(src.indexOf(".update("));
+    // It reads flow_sessions only to refuse, and never writes there.
+    expect(src).not.toMatch(/\.upsert\(|\.rpc\(|\.delete\(|is_active|published/);
+    expect(src).not.toMatch(/from\("flow_sessions"\)\s*\.(insert|update)/);
+    expect(src).not.toMatch(/\.from\(["'](contacts|conversations|messages|scheduled_jobs|contact_channels|broadcasts|triggers)["']\)/);
   });
 
   it("deletes in one place only: undoing its own fresh draft", () => {

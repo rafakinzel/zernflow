@@ -320,6 +320,25 @@ curl -s "$BASE/api/v1/central/flows/<flowId>"
 Só enxerga flows criados por esta porta (`flows.created_via =
 'central_agent'`); qualquer outro id dá `404`.
 
+## 4b. Trocar o link do PDF para o domínio do Thiago
+
+```bash
+curl -s -X POST "$BASE/api/v1/central/flows/<flowId>/link-material"
+```
+
+Sem corpo. Em um flow criado pela Central que **não está no ar**, troca todo
+link do Supabase para o bucket `iscas` pelo mesmo arquivo em
+`https://thiagoborrelli.com/material/<path>` (Rafa, 07/12/2026). Outros links
+(página de produto, Instagram) ficam como estão.
+
+Resposta `200`: `{ "flowId", "trocas": [{ "de", "para" }], "mudou" }`. Sem link
+antigo, `mudou: false` e nada é gravado.
+
+Antes de gravar, guarda uma cópia do flow em `zf_flow_backups`; se a cópia
+falhar, nada muda. Recusa (`400`) flow no ar e flow com alguém no meio dele;
+`409` quando a Rafa salvou o flow no mesmo instante (leia de novo e repita).
+Flow no ar a Rafa troca no próprio Borrelli Chat.
+
 ## 5. Conversas do direct (só leitura)
 
 ```bash
