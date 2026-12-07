@@ -863,6 +863,24 @@ async function executeSendMessage(
     }
   }
 
+  // A comment run opens with a private reply to the comment, even when the
+  // person already has a DM conversation with the account (an old chat, or
+  // one a channel sync imported). A plain DM there is refused by Meta once
+  // the person's last message is over 24 hours old, and a comment does not
+  // reopen that window: the first Facebook test (07/12/2026) answered the
+  // comment in public and the DM never arrived. The private reply has its
+  // own window, tied to the comment, so it is always the way in.
+  if (
+    context.variables?.comment_id &&
+    context.variables?.post_id &&
+    lateAccountId &&
+    !context.privateReplyUsed
+  ) {
+    context.privateReplyUsed = true;
+    await sendFirstMessageAsPrivateReply(supabase, messaging, data, context, lateAccountId);
+    return;
+  }
+
   // Resolve late_conversation_id from conversation if not in context
   let lateConversationId = context.lateConversationId;
   if (!lateConversationId) {

@@ -242,4 +242,9 @@ export interface FlowExecutionContext {
    * rather than a guess built on matching the commenter's handle.
    */
   sourceCommentLogId?: string | null;
+  /**
+   * Set once this comment run has spent its private reply. A comment allows
+   * exactly one, so only the first Send Message of the run goes that way.
+   */
+  privateReplyUsed?: boolean;
 }
