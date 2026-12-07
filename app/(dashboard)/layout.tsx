@@ -1,5 +1,6 @@
 import { getWorkspace } from "@/lib/workspace";
 import { Sidebar } from "@/components/sidebar";
+import { getSalesAccess } from "@/lib/sales/access";
 
 export default async function DashboardLayout({
   children,
@@ -8,10 +9,13 @@ export default async function DashboardLayout({
 }) {
   const { workspace, user, supabase } = await getWorkspace();
 
-  const { data: memberships } = await supabase
-    .from("workspace_members")
-    .select("role, workspaces(id, name, slug, avatar_url)")
-    .eq("user_id", user.id);
+  const [{ data: memberships }, salesAccess] = await Promise.all([
+    supabase
+      .from("workspace_members")
+      .select("role, workspaces(id, name, slug, avatar_url)")
+      .eq("user_id", user.id),
+    getSalesAccess(supabase, workspace.id, user.id),
+  ]);
 
   const workspaces = (memberships ?? [])
     .map((m) => ({
@@ -31,6 +35,7 @@ export default async function DashboardLayout({
         workspace={{ id: workspace.id, name: workspace.name, avatar_url: workspace.avatar_url }}
         user={{ id: user.id, email: user.email }}
         workspaces={workspaces}
+        showSales={salesAccess !== "none"}
       />
       <main className="min-h-0 flex-1 overflow-hidden">{children}</main>
     </div>

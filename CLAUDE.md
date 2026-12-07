@@ -176,6 +176,36 @@ own replies and not only theirs.
   column or limiting updates to the owner touches the settings, avatar and
   ActiveCampaign screens; do it with those tested.
 
+## The sales area (Rafa, 07/12/2026)
+
+`/dashboard/vendas` is the Central de Vendas page: sales from Stripe and
+Hotmart, customers, ads against sales, site behaviour, e-mail and WhatsApp.
+The approved design and build order live in `desenho-pagina-vendas.md`, in
+the `Central de Vendas` folder next to this repository's folder.
+
+- Only Rafa and Thiago see it. Everything else in this app is shared by the
+  whole workspace; sales is not. Access is the `sales_viewers` list
+  (migration 00035), changed only in the SQL editor: there is no policy
+  that lets anyone add or remove a row from the app, owners included.
+- `can_view_sales(workspace_id)` is true only for someone on the list, still a
+  member of the workspace, whose session proved the authenticator code
+  (aal2), even if they never enrolled one. Every sales table reads through it,
+  plus the restrictive authenticator policy from 00030. (Step 0 built only
+  the list; the tables come with steps 1 onwards and must follow this.)
+- Someone not on the list gets a plain 404 and no menu item. Someone on it
+  without the code sees how to turn it on, and no data. The check runs in
+  each page (`components/sales/sales-page.tsx`), not in a layout, because a
+  layout renders alongside the page rather than before it.
+- Customer and payment data never reach the Central de Conteúdo, whose page
+  is open to outside guests. Its door (`app/api/v1/central`,
+  `lib/central-agent`) uses the service key, which skips the sales lock, so
+  it must never touch a sales table; `lib/sales/central-door.test.ts` fails if
+  it does. That test covers only those two folders; any other route that uses
+  the service key must keep the same rule by hand.
+- Rules for the steps to come: webhooks that write sales (Stripe, Hotmart)
+  must verify the sender's signature before writing anything, and the Stripe
+  key the app holds must be read-only.
+
 ## Logging in (08/11/2026)
 
 - Two-step login with an authenticator app (TOTP, Supabase MFA). Enrolled in

@@ -13,6 +13,7 @@ import {
   Sprout,
   Plug,
   Settings,
+  CircleDollarSign,
   LogOut,
   Moon,
   Sun,
@@ -44,6 +45,10 @@ function subscribeToThemeClass(callback: () => void) {
   return () => observer.disconnect();
 }
 
+// Only Rafa and Thiago see it (sales_viewers, migration 00035). The layout
+// decides; the database refuses the data to anyone else regardless.
+const salesItem = { name: "Vendas", href: "/dashboard/vendas", icon: CircleDollarSign };
+
 const navigation = [
   { name: "Flows", href: "/dashboard/flows", icon: GitBranch },
   { name: "Inbox", href: "/dashboard/inbox", icon: MessageSquare },
@@ -59,10 +64,12 @@ const navigation = [
 export function Sidebar({
   workspace,
   workspaces,
+  showSales = false,
 }: {
   workspace: Workspace;
   user: { id: string; email?: string };
   workspaces: WorkspaceItem[];
+  showSales?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -105,7 +112,7 @@ export function Sidebar({
       </div>
 
       <nav className="flex-1 space-y-1 p-3">
-        {navigation.map((item) => {
+        {(showSales ? [...navigation.slice(0, 6), salesItem, ...navigation.slice(6)] : navigation).map((item) => {
           const isActive = pathname.startsWith(item.href);
           return (
             <Link

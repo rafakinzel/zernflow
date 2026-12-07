@@ -1020,6 +1020,24 @@ export interface Database {
         };
         Relationships: [];
       };
+      sales_viewers: {
+        Row: {
+          workspace_id: string;
+          user_id: string;
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          workspace_id: string;
+          user_id: string;
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          note?: string | null;
+        };
+        Relationships: [];
+      };
       webhook_events: {
         Row: {
           event_id: string;
@@ -1130,6 +1148,12 @@ export interface Database {
       [_ in never]: never;
     };
     Functions: {
+      can_view_sales: {
+        Args: {
+          ws_id: string;
+        };
+        Returns: boolean;
+      };
       increment_unread: {
         Args: {
           conv_id: string;
