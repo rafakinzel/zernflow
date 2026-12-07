@@ -157,7 +157,7 @@ curl -s -X POST "$BASE/api/v1/central/flows" \
     "keyword": "SS",
     "message": "Oi! Separei o guia que você pediu, é só tocar aqui embaixo.",
     "botao": "Quero o guia",
-    "pdfUrl": "https://<projeto>.supabase.co/storage/v1/object/public/iscas/2026-11/1730000000000-guia-ss.pdf",
+    "pdfUrl": "https://thiagoborrelli.com/material/2026-11/1730000000000-guia-ss.pdf",
     "commentReplies": ["Te mandei no direct!", "Corre no direct que chegou lá"]
   }'
 ```
@@ -247,8 +247,13 @@ curl -s -X PUT "<uploadUrl>" \
   --data-binary @guia-ss.pdf
 ```
 
-Resposta `201` nos dois casos: `{ "path", "publicUrl" }` (mais `uploadUrl` no
-segundo). O `publicUrl` é o que vai em `pdfUrl` na rota 2. Bucket `iscas`,
+Resposta `201` nos dois casos: `{ "path", "publicUrl", "storageUrl" }` (mais
+`uploadUrl` no segundo). O `publicUrl` é o que vai em `pdfUrl` na rota 2: é
+`https://thiagoborrelli.com/material/<path>`, o domínio do Thiago, que o lead
+vê no botão (Rafa, 07/12/2026). Uma regra de redirecionamento na Cloudflare
+("Materiais gratuitos") leva esse endereço ao arquivo no bucket. O
+`storageUrl` é o endereço direto no Supabase, só para conferência: nunca vai
+para o botão. Bucket `iscas`,
 público, só PDF, até 50 MB. Cada envio ganha nome próprio; nada é
 sobrescrito.
 
