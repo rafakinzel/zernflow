@@ -24,7 +24,12 @@ import { WorkspaceSwitcher } from "@/components/workspace-switcher";
 import type { Database } from "@/lib/types/database";
 import Image from "next/image";
 
-type Workspace = Database["public"]["Tables"]["workspaces"]["Row"];
+// Only what the switcher shows: this component runs in the browser, so the
+// workspace secrets (webhook secret, API keys) must never be passed in.
+type Workspace = Pick<
+  Database["public"]["Tables"]["workspaces"]["Row"],
+  "id" | "name" | "avatar_url"
+>;
 
 interface WorkspaceItem {
   id: string;
