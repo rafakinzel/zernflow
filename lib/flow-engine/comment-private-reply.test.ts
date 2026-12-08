@@ -21,7 +21,7 @@ const nodes = [
 ];
 const edges = [{ id: "e1", source: "t", target: "first" }];
 
-function run(lateConversationId: string | null) {
+function run(lateConversationId: string | null, fromComment = true) {
   const fake = createFakeSupabase({
     rows: {
       flows: [{ id: "flow-1", nodes, edges, status: "published" }],
@@ -37,6 +37,7 @@ function run(lateConversationId: string | null) {
   const context = {
     workspaceId: "ws-1",
     triggerId: "trig-1",
+    sourceCommentLogId: fromComment ? "log-1" : null,
     flowId: "flow-1",
     channelId: "channel-1",
     contactId: "contact-1",
@@ -64,5 +65,13 @@ describe("a flow started by a comment", () => {
     await run(null);
     expect(sendPrivateReply).toHaveBeenCalledTimes(1);
     expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("answers a later reply as a plain DM, not a second private reply", async () => {
+    // A button tap resumes the run with comment_id restored from the
+    // session. Facebook allows one private reply per comment.
+    await run("dm-opened-by-the-private-reply", false);
+    expect(sendPrivateReply).not.toHaveBeenCalled();
+    expect(sendMessage).toHaveBeenCalledTimes(1);
   });
 });

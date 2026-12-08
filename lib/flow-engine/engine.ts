@@ -870,7 +870,14 @@ async function executeSendMessage(
   // reopen that window: the first Facebook test (07/12/2026) answered the
   // comment in public and the DM never arrived. The private reply has its
   // own window, tied to the comment, so it is always the way in.
+  //
+  // Only the run the comment itself started (sourceCommentLogId is passed by
+  // the comment processor alone). A later run resumed by a reply restores
+  // comment_id from the session's stored variables, and a second private
+  // reply to the same comment is refused: that broke the step after the
+  // button in the Facebook test of 08/12/2026.
   if (
+    context.sourceCommentLogId &&
     context.variables?.comment_id &&
     context.variables?.post_id &&
     lateAccountId &&
