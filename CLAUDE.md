@@ -232,6 +232,10 @@ code in `lib/sales/captacao`.
   that writes to Meta.
 - Clarity allows about 10 export calls a day: `/api/cron/captacao-clarity`
   (once, in the morning) skips a day already stored.
+- Ads are `utm_source=meta`; any other origin is organic (bio, stories,
+  e-mail...). The ad tables and the cost per signup count only ad signups, so
+  free signups never cheapen an ad; organic ones get their own tables
+  (`signupKind` in `report.ts`).
 - The screen shows numbers only; the e-mail is stored to link a sale to its ad
   later and is never selected by the page.
 - These routes write with the service key and find the workspace through

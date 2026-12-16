@@ -86,10 +86,10 @@ export async function CaptacaoReport({
   return (
     <div className="mt-6 space-y-8 text-sm">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Inscritos" value={String(r.signups)} hint={`${r.withOrigin} com etiqueta de origem`} />
+        <Stat label="Inscritos" value={String(r.signups)} hint={`${r.fromAds} de anúncio · ${r.organic} orgânico · ${r.signups - r.withOrigin} sem etiqueta`} />
         <Stat label="Hoje" value={String(r.today)} hint="pelo horário de Sydney" />
         <Stat label="Gasto no Meta" value={money(r.spend)} hint={`atualizado: ${when(lastSpend)}`} />
-        <Stat label="Custo por inscrito" value={money(r.cost)} hint="gasto ÷ inscritos com origem" />
+        <Stat label="Custo por inscrito" value={money(r.cost)} hint="gasto ÷ inscritos de anúncio" />
       </div>
 
       <section>
@@ -108,6 +108,7 @@ export async function CaptacaoReport({
         </div>
       </section>
 
+      <h2 className="border-b border-border pb-2 text-base font-semibold">Anúncios</h2>
       <Table title="Por campanha" rows={r.byCampaign} money={money} />
       <Table title="Por conjunto" rows={r.byAdset} money={money} />
       <Table title="Por anúncio" rows={r.byAd} money={money} />
@@ -117,8 +118,20 @@ export async function CaptacaoReport({
         <Table title="Por legenda" rows={r.byCaption} money={money} />
         <Table title="Por formato" rows={r.byFormat} money={money} />
         <Table title="Por posicionamento" rows={r.byPlacement} money={money} onlySignups />
-        <Table title="Por aparelho" rows={r.byDevice} money={money} onlySignups />
       </div>
+
+      <h2 className="border-b border-border pb-2 text-base font-semibold">Orgânico</h2>
+      <p className="-mt-6 text-xs text-muted-foreground">
+        Links fora dos anúncios: bio, stories, posts, direct, e-mail, WhatsApp e YouTube. Sem custo.
+      </p>
+      <div className="grid gap-8 lg:grid-cols-2">
+        <Table title="Por origem" rows={r.organicBySource} money={money} onlySignups />
+        <Table title="Por lugar" rows={r.organicByPlace} money={money} onlySignups />
+      </div>
+      <Table title="Por peça" rows={r.organicByPiece} money={money} onlySignups />
+
+      <h2 className="border-b border-border pb-2 text-base font-semibold">Todos os inscritos</h2>
+      <Table title="Por aparelho" rows={r.byDevice} money={money} onlySignups />
 
       <section>
         <div className="flex items-center justify-between gap-4">
