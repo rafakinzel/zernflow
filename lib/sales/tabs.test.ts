@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { SALES_TABS, findSalesTab, salesTabHref } from "./tabs";
 
 describe("sales tabs", () => {
-  it("keeps the seven tabs in the approved order", () => {
+  it("keeps the tabs in the approved order", () => {
     expect(SALES_TABS.map((t) => t.name)).toEqual([
       "Resumo",
+      "Captação L24",
       "Vendas",
       "Clientes",
       "Anúncios",
@@ -16,7 +17,7 @@ describe("sales tabs", () => {
 
   it("puts the first tab at the area's own address", () => {
     expect(salesTabHref(SALES_TABS[0])).toBe("/dashboard/vendas");
-    expect(salesTabHref(SALES_TABS[1])).toBe("/dashboard/vendas/vendas");
+    expect(salesTabHref(SALES_TABS[1])).toBe("/dashboard/vendas/captacao");
   });
 
   it("finds only listed tabs", () => {

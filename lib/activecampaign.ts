@@ -282,3 +282,85 @@ export async function getWorkspaceCredentials(
     apiKey: decryptSecret(workspace.activecampaign_api_key_encrypted),
   };
 }
+
+// ── Reads for the sales area's capture tab (read-only) ──────────────────────
+
+export interface ACContactDetail {
+  id: string;
+  email: string;
+  /** Subscriptions as the API reports them: list id, status ("1" subscribed) and date. */
+  lists: Array<{ list: string; status: string; sdate: string | null }>;
+  /** Custom field values by field id. */
+  fields: Record<string, string>;
+}
+
+/**
+ * One contact with its list subscriptions and field values. GET
+ * /contacts/:id sideloads `contactLists` and `fieldValues`. The id must be
+ * digits: it goes into the path.
+ */
+export async function getContactDetail(
+  credentials: ActiveCampaignCredentials,
+  contactId: string
+): Promise<ACContactDetail | null> {
+  if (!/^\d+$/.test(contactId)) return null;
+  let data: {
+    contact?: { id?: string; email?: string };
+    contactLists?: Array<{ list?: string | number; status?: string | number; sdate?: string | null }>;
+    fieldValues?: Array<{ field?: string | number; value?: string | null }>;
+  };
+  try {
+    data = await request(credentials, `contacts/${contactId}`);
+  } catch (err) {
+    if (err instanceof ActiveCampaignError && err.status === 404) return null;
+    throw err;
+  }
+  if (!data.contact?.id || !data.contact.email) return null;
+  const fields: Record<string, string> = {};
+  for (const fv of data.fieldValues ?? []) {
+    if (fv.field != null && fv.value) fields[String(fv.field)] = fv.value;
+  }
+  return {
+    id: String(data.contact.id),
+    email: data.contact.email,
+    lists: (data.contactLists ?? []).map((cl) => ({
+      list: String(cl.list ?? ""),
+      status: String(cl.status ?? ""),
+      sdate: cl.sdate ?? null,
+    })),
+    fields,
+  };
+}
+
+/** The id of the contact with this e-mail, or null. */
+export async function findContactIdByEmail(
+  credentials: ActiveCampaignCredentials,
+  email: string
+): Promise<string | null> {
+  const data = await request<{ contacts?: Array<{ id?: string }> }>(
+    credentials,
+    `contacts?email=${encodeURIComponent(email)}`
+  );
+  const id = data.contacts?.[0]?.id;
+  return id ? String(id) : null;
+}
+
+/** Ids of every contact subscribed (status 1) to a list, paging 100 at a time. */
+export async function listSubscribedContactIds(
+  credentials: ActiveCampaignCredentials,
+  listId: string
+): Promise<string[]> {
+  const PAGE = 100;
+  const MAX_PAGES = 200; // 20,000 contacts: far above a launch list, stops a runaway loop
+  const ids: string[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const data = await request<{ contacts?: Array<{ id?: string }> }>(
+      credentials,
+      `contacts?listid=${encodeURIComponent(listId)}&status=1&limit=${PAGE}&offset=${page * PAGE}`
+    );
+    const rows = data.contacts ?? [];
+    for (const c of rows) if (c.id) ids.push(String(c.id));
+    if (rows.length < PAGE) break;
+  }
+  return [...new Set(ids)];
+}

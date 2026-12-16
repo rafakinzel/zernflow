@@ -1020,6 +1020,90 @@ export interface Database {
         };
         Relationships: [];
       };
+      sales_signups: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          list_id: string;
+          ac_contact_id: string;
+          email: string;
+          subscribed_at: string;
+          utm_source: string | null;
+          utm_campaign: string | null;
+          utm_medium: string | null;
+          utm_content: string | null;
+          utm_term: string | null;
+          device: string | null;
+          fingerprint: string;
+          recorded_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          list_id: string;
+          ac_contact_id: string;
+          email: string;
+          subscribed_at: string;
+          utm_source?: string | null;
+          utm_campaign?: string | null;
+          utm_medium?: string | null;
+          utm_content?: string | null;
+          utm_term?: string | null;
+          device?: string | null;
+          fingerprint: string;
+          recorded_by: string;
+          created_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      sales_ad_spend: {
+        Row: {
+          workspace_id: string;
+          day: string;
+          ad_id: string;
+          ad_name: string | null;
+          adset_name: string | null;
+          campaign_name: string | null;
+          spend: number;
+          impressions: number;
+          link_clicks: number;
+          currency: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          workspace_id: string;
+          day: string;
+          ad_id: string;
+          ad_name?: string | null;
+          adset_name?: string | null;
+          campaign_name?: string | null;
+          spend?: number;
+          impressions?: number;
+          link_clicks?: number;
+          currency?: string | null;
+          updated_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      sales_clarity_daily: {
+        Row: {
+          workspace_id: string;
+          day: string;
+          metrics: Json;
+          fetched_at: string;
+        };
+        Insert: {
+          workspace_id: string;
+          day: string;
+          metrics: Json;
+          fetched_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
       sales_viewers: {
         Row: {
           workspace_id: string;

@@ -206,6 +206,35 @@ the `Central de Vendas` folder next to this repository's folder.
   must verify the sender's signature before writing anything, and the Stripe
   key the app holds must be read-only.
 
+## Captação L24 (Rafa, 16/12/2026)
+
+The sales area's tab `/dashboard/vendas/captacao` (plan in
+`Central de Vendas/portal/plano.md`): signups to ActiveCampaign list 26, Meta
+spend and cost per signup, sums by the five parts of the ad name
+(etapa-leva_ângulo_foto_legenda_formato; anything else is "não classificado"),
+placement and device, and a daily Clarity snapshot. Tables in migration 00036,
+code in `lib/sales/captacao`.
+
+- ActiveCampaign does not sign its notices. The notice address carries
+  `AC_CAPTACAO_WEBHOOK_SECRET`, and even then the body only names the contact:
+  the signup is written from the ActiveCampaign API, only if the contact is
+  subscribed to list 26. Never write from the notice's body.
+- One row per signup, not per person (`fingerprint` = list + contact + the five
+  UTM labels). The screen counts people.
+- `/api/cron/captacao-inscritos` (every 15 min) records whoever on the list has
+  no row; it is also the one-off import, a slice per call (`left` says how many
+  remain). A rate limit stops it without marking anything done.
+- Meta is read only: `/api/cron/captacao-meta` (hourly) makes GET calls with
+  `META_ADS_READ_TOKEN` (ads_read alone), token in a header. Never add a call
+  that writes to Meta.
+- Clarity allows about 10 export calls a day: `/api/cron/captacao-clarity`
+  (once, in the morning) skips a day already stored.
+- The screen shows numbers only; the e-mail is stored to link a sale to its ad
+  later and is never selected by the page.
+- These routes write with the service key and find the workspace through
+  `sales_viewers`, so they refuse to run if more than one workspace has a
+  sales list.
+
 ## Logging in (08/11/2026)
 
 - Two-step login with an authenticator app (TOTP, Supabase MFA). Enrolled in
