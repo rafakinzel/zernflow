@@ -165,8 +165,9 @@ own replies and not only theirs.
   session and membership check (see the broadcast send route).
 - Cron routes use `lib/cron-auth.ts` (constant-time) and take the secret only
   from `Authorization: Bearer <CRON_SECRET>`; `?key=` is refused. The caller
-  is cron-job.org (jobs every minute, sequences every 5), moved to the header
-  on 08/11/2026. If the cron ever starts failing with 401, check its header.
+  is cron-job.org (jobs every minute, sequences every 5; from the Captação
+  tab on, captacao-inscritos every 15 min, captacao-meta hourly and
+  captacao-clarity once each morning), moved to the header on 08/11/2026. If the cron ever starts failing with 401, check its header.
 - The httpRequest block encodes lead-typed values (URL) and escapes them (JSON
   body), never calls internal hosts (`refuseHttpTarget`), and gives up after
   10 s. `HTTP_REQUEST_ALLOWED_HOSTS` narrows it to listed hosts when set.
@@ -190,8 +191,8 @@ the `Central de Vendas` folder next to this repository's folder.
 - `can_view_sales(workspace_id)` is true only for someone on the list, still a
   member of the workspace, whose session proved the authenticator code
   (aal2), even if they never enrolled one. Every sales table reads through it,
-  plus the restrictive authenticator policy from 00030. (Step 0 built only
-  the list; the tables come with steps 1 onwards and must follow this.)
+  plus the restrictive authenticator policy from 00030 (the Captação tables
+  of 00036 do; every later one must too).
 - Someone not on the list gets a plain 404 and no menu item. Someone on it
   without the code sees how to turn it on, and no data. The check runs in
   each page (`components/sales/sales-page.tsx`), not in a layout, because a
@@ -201,9 +202,11 @@ the `Central de Vendas` folder next to this repository's folder.
   `lib/central-agent`) uses the service key, which skips the sales lock, so
   it must never touch a sales table; `lib/sales/central-door.test.ts` fails if
   it does. That test covers only those two folders; any other route that uses
-  the service key must keep the same rule by hand.
+  the service key must keep the same rule by hand. The exceptions on purpose
+  are the Captação routes (below), which write sales tables and nothing else.
 - Rules for the steps to come: webhooks that write sales (Stripe, Hotmart)
-  must verify the sender's signature before writing anything, and the Stripe
+  must verify the sender's signature before writing anything (the one
+  exception is ActiveCampaign's unsigned notice, see Captação L24), and the Stripe
   key the app holds must be read-only.
 
 ## Captação L24 (Rafa, 16/12/2026)
