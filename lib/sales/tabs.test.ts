@@ -6,6 +6,7 @@ describe("sales tabs", () => {
     expect(SALES_TABS.map((t) => t.name)).toEqual([
       "Resumo",
       "Captação L24",
+      "Links com etiquetas",
       "Vendas",
       "Clientes",
       "Anúncios",

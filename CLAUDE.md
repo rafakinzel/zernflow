@@ -238,6 +238,11 @@ code in `lib/sales/captacao`.
   `sales_viewers`, so they refuse to run if more than one workspace has a
   sales list.
 
+The tab `/dashboard/vendas/links` builds links with UTM labels for
+everything outside the ads, following `Central de Vendas/links-com-etiquetas.md`
+(the single source; `lib/sales/links.ts` copies its values, so change both
+together). It stores nothing.
+
 ## Logging in (08/11/2026)
 
 - Two-step login with an authenticator app (TOTP, Supabase MFA). Enrolled in

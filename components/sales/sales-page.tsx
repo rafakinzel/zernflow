@@ -5,6 +5,7 @@ import { getSalesAccess } from "@/lib/sales/access";
 import { findSalesTab } from "@/lib/sales/tabs";
 import { SalesTabs } from "@/components/sales/sales-tabs";
 import { CaptacaoReport } from "@/components/sales/captacao-report";
+import { TaggedLinkBuilder } from "@/components/sales/tagged-link-builder";
 
 /**
  * Every page of the sales area goes through here, so the access check runs
@@ -41,6 +42,8 @@ export async function SalesPage({ slug }: { slug?: string }) {
                 , na parte Security, e entre de novo com o código.
               </p>
             </div>
+          ) : tab.slug === "links" ? (
+            <TaggedLinkBuilder />
           ) : tab.slug === "captacao" ? (
             <CaptacaoReport supabase={supabase} workspaceId={workspace.id} />
           ) : (
