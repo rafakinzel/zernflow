@@ -29,8 +29,17 @@ export interface AdNameParts {
   format: string;
 }
 
-export const NO_ORIGIN = "(sem origem)";
 export const UNCLASSIFIED = "não classificado";
+
+/**
+ * Ads are tagged utm_source=meta (the traffic manager's standard); every other
+ * link (bio, stories, e-mail, WhatsApp...) is organic and never says "meta"
+ * (`Central de Vendas/links-com-etiquetas.md`). No utm_source: no origin.
+ */
+export function signupKind(s: Pick<SignupRow, "utm_source">): "ad" | "organic" | "none" {
+  const source = (s.utm_source ?? "").trim().toLowerCase();
+  return !source ? "none" : source === "meta" ? "ad" : "organic";
+}
 
 /**
  * An ad's name has five parts joined by `_`:
@@ -60,6 +69,8 @@ export interface GroupLine {
 export interface CaptureReport {
   signups: number;
   withOrigin: number;
+  fromAds: number;
+  organic: number;
   today: number;
   hourlyToday: number[];
   spend: number;
@@ -73,6 +84,9 @@ export interface CaptureReport {
   byFormat: GroupLine[];
   byPlacement: GroupLine[];
   byDevice: GroupLine[];
+  organicBySource: GroupLine[];
+  organicByPlace: GroupLine[];
+  organicByPiece: GroupLine[];
 }
 
 /** Names from the page and from Meta are matched ignoring case and edge spaces. */
@@ -145,10 +159,15 @@ export function buildCaptureReport(
     format: new Groups(),
     placement: new Groups(),
     device: new Groups(),
+    source: new Groups(),
+    place: new Groups(),
+    piece: new Groups(),
   };
 
   const people = new Set<string>();
   const withOrigin = new Set<string>();
+  const fromAds = new Set<string>();
+  const organic = new Set<string>();
   const todayPeople = new Set<string>();
   const hourly = Array.from({ length: 24 }, () => new Set<string>());
   const today = dayAndHour(now.toISOString(), timeZone).day;
@@ -156,7 +175,8 @@ export function buildCaptureReport(
   for (const s of signups) {
     const who = s.ac_contact_id;
     people.add(who);
-    if (keyOf(s.utm_source)) withOrigin.add(who);
+    const kind = signupKind(s);
+    if (kind !== "none") withOrigin.add(who);
 
     const when = dayAndHour(s.subscribed_at, timeZone);
     if (when.day === today) {
@@ -164,17 +184,26 @@ export function buildCaptureReport(
       hourly[when.hour]?.add(who);
     }
 
-    const label = (v: string | null) => (keyOf(v) ? (v as string) : NO_ORIGIN);
+    g.device.person(keyOf(s.device) ? (s.device as string) : "(não informado)", who);
+
+    const label = (v: string | null) => (keyOf(v) ? (v as string) : UNCLASSIFIED);
+    if (kind === "organic") {
+      // Free signups stay out of the ad tables, so they never cheapen an ad's cost.
+      organic.add(who);
+      g.source.person(label(s.utm_source), who);
+      g.place.person(label(s.utm_medium), who);
+      g.piece.person(label(s.utm_content), who);
+      continue;
+    }
+    if (kind !== "ad") continue;
+
+    fromAds.add(who);
     g.campaign.person(label(s.utm_campaign), who);
     g.adset.person(label(s.utm_term), who);
     g.ad.person(label(s.utm_content), who);
     g.placement.person(label(s.utm_medium), who);
-    g.device.person(keyOf(s.device) ? (s.device as string) : "(não informado)", who);
-
     const parts = parseAdName(s.utm_content);
-    for (const k of INGREDIENTS) {
-      g[k].person(parts ? parts[k] : keyOf(s.utm_content) ? UNCLASSIFIED : NO_ORIGIN, who);
-    }
+    for (const k of INGREDIENTS) g[k].person(parts ? parts[k] : UNCLASSIFIED, who);
   }
 
   let total = 0;
@@ -193,11 +222,13 @@ export function buildCaptureReport(
   return {
     signups: people.size,
     withOrigin: withOrigin.size,
+    fromAds: fromAds.size,
+    organic: organic.size,
     today: todayPeople.size,
     hourlyToday: hourly.map((h) => h.size),
     spend: total,
-    // Spend only buys signups that came with a label, so organic ones are left out.
-    cost: costPerSignup(total, withOrigin.size),
+    // Spend only buys signups that came from an ad: organic and unlabelled ones are left out.
+    cost: costPerSignup(total, fromAds.size),
     byCampaign: g.campaign.lines(),
     byAdset: g.adset.lines(),
     byAd: g.ad.lines(),
@@ -207,5 +238,8 @@ export function buildCaptureReport(
     byFormat: g.format.lines(),
     byPlacement: g.placement.lines(),
     byDevice: g.device.lines(),
+    organicBySource: g.source.lines(),
+    organicByPlace: g.place.lines(),
+    organicByPiece: g.piece.lines(),
   };
 }
