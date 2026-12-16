@@ -23,6 +23,22 @@ export const SALES_TABS: readonly SalesTab[] = [
     source: "Junta o que as outras abas guardam.",
   },
   {
+    slug: "captacao",
+    name: "Captação L24",
+    step: 1,
+    shows:
+      "Inscritos da lista 26 em tempo real por campanha, conjunto e anúncio, gasto do Meta, custo por inscrito, somas por ângulo, foto, legenda, formato, posicionamento e aparelho, e a foto diária do Clarity.",
+    source:
+      "Aviso do ActiveCampaign conferido na API dele, gasto do Meta de hora em hora (só leitura) e exportação diária do Clarity.",
+  },
+  {
+    slug: "links",
+    name: "Links com etiquetas",
+    step: 1,
+    shows: "Monta e copia links com etiquetas UTM para bio, stories, posts, direct, e-mail, WhatsApp e YouTube.",
+    source: "O padrão de `links-com-etiquetas.md` (Rafa, 16/12/2026). Não guarda nada.",
+  },
+  {
     slug: "vendas",
     name: "Vendas",
     step: 1,

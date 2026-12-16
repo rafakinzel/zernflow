@@ -165,8 +165,9 @@ own replies and not only theirs.
   session and membership check (see the broadcast send route).
 - Cron routes use `lib/cron-auth.ts` (constant-time) and take the secret only
   from `Authorization: Bearer <CRON_SECRET>`; `?key=` is refused. The caller
-  is cron-job.org (jobs every minute, sequences every 5), moved to the header
-  on 08/11/2026. If the cron ever starts failing with 401, check its header.
+  is cron-job.org (jobs every minute, sequences every 5; from the Captação
+  tab on, captacao-inscritos every 15 min, captacao-meta hourly and
+  captacao-clarity once each morning), moved to the header on 08/11/2026. If the cron ever starts failing with 401, check its header.
 - The httpRequest block encodes lead-typed values (URL) and escapes them (JSON
   body), never calls internal hosts (`refuseHttpTarget`), and gives up after
   10 s. `HTTP_REQUEST_ALLOWED_HOSTS` narrows it to listed hosts when set.
@@ -190,8 +191,8 @@ the `Central de Vendas` folder next to this repository's folder.
 - `can_view_sales(workspace_id)` is true only for someone on the list, still a
   member of the workspace, whose session proved the authenticator code
   (aal2), even if they never enrolled one. Every sales table reads through it,
-  plus the restrictive authenticator policy from 00030. (Step 0 built only
-  the list; the tables come with steps 1 onwards and must follow this.)
+  plus the restrictive authenticator policy from 00030 (the Captação tables
+  of 00036 do; every later one must too).
 - Someone not on the list gets a plain 404 and no menu item. Someone on it
   without the code sees how to turn it on, and no data. The check runs in
   each page (`components/sales/sales-page.tsx`), not in a layout, because a
@@ -201,10 +202,50 @@ the `Central de Vendas` folder next to this repository's folder.
   `lib/central-agent`) uses the service key, which skips the sales lock, so
   it must never touch a sales table; `lib/sales/central-door.test.ts` fails if
   it does. That test covers only those two folders; any other route that uses
-  the service key must keep the same rule by hand.
+  the service key must keep the same rule by hand. The exceptions on purpose
+  are the Captação routes (below), which write sales tables and nothing else.
 - Rules for the steps to come: webhooks that write sales (Stripe, Hotmart)
-  must verify the sender's signature before writing anything, and the Stripe
+  must verify the sender's signature before writing anything (the one
+  exception is ActiveCampaign's unsigned notice, see Captação L24), and the Stripe
   key the app holds must be read-only.
+
+## Captação L24 (Rafa, 16/12/2026)
+
+The sales area's tab `/dashboard/vendas/captacao` (plan in
+`Central de Vendas/portal/plano.md`): signups to ActiveCampaign list 26, Meta
+spend and cost per signup, sums by the five parts of the ad name
+(etapa-leva_ângulo_foto_legenda_formato; anything else is "não classificado"),
+placement and device, and a daily Clarity snapshot. Tables in migration 00036,
+code in `lib/sales/captacao`.
+
+- ActiveCampaign does not sign its notices. The notice address carries
+  `AC_CAPTACAO_WEBHOOK_SECRET`, and even then the body only names the contact:
+  the signup is written from the ActiveCampaign API, only if the contact is
+  subscribed to list 26. Never write from the notice's body.
+- One row per signup, not per person (`fingerprint` = list + contact + the five
+  UTM labels). The screen counts people.
+- `/api/cron/captacao-inscritos` (every 15 min) records whoever on the list has
+  no row; it is also the one-off import, a slice per call (`left` says how many
+  remain). A rate limit stops it without marking anything done.
+- Meta is read only: `/api/cron/captacao-meta` (hourly) makes GET calls with
+  `META_ADS_READ_TOKEN` (ads_read alone), token in a header. Never add a call
+  that writes to Meta.
+- Clarity allows about 10 export calls a day: `/api/cron/captacao-clarity`
+  (once, in the morning) skips a day already stored.
+- The screen shows numbers only; the e-mail is stored to link a sale to its ad
+  later and is never selected by the page.
+- These routes write with the service key and find the workspace through
+  `sales_viewers`, so they refuse to run if more than one workspace has a
+  sales list.
+
+The tab `/dashboard/vendas/links` builds links with UTM labels for
+everything outside the ads, following `Central de Vendas/links-com-etiquetas.md`
+(the single source; `lib/sales/links.ts` copies its values, so change both
+together). It stores nothing, except "Encurtar": a short link
+`bot.thiagoborrelli.com/l/<code>` (table `sales_short_links`, migration 00037)
+holding only code → link. The public `/l/[code]` route reads it with the
+service key and redirects only to thiagoborrelli.com, which the table also
+enforces; never let it redirect anywhere else.
 
 ## Logging in (08/11/2026)
 

@@ -13,7 +13,12 @@ export function isCronAuthorized(request: NextRequest): boolean {
   if (!configured) return false;
   const header = request.headers.get("authorization");
   if (!header) return false;
-  const presented = header.replace(/^Bearer /, "");
+  return secretsMatch(header.replace(/^Bearer /, ""), configured);
+}
+
+/** Constant-time comparison of a presented secret; an unset secret refuses everyone. */
+export function secretsMatch(presented: string | null | undefined, configured: string | undefined): boolean {
+  if (!configured || !presented) return false;
   const a = createHash("sha256").update(presented).digest();
   const b = createHash("sha256").update(configured).digest();
   return timingSafeEqual(a, b);
