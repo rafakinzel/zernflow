@@ -35,7 +35,7 @@ describe("the Central door", () => {
       .filter((f) => /^\d+_sales_.*\.sql$/.test(f))
       .flatMap((f) => [...readFileSync(join(migrations, f), "utf8").matchAll(/create table if not exists public\.(\w+)/g)])
       .map((m) => m[1]);
-    expect(tables).toEqual(expect.arrayContaining(["sales_viewers", "sales_signups", "sales_ad_spend", "sales_clarity_daily"]));
+    expect(tables).toEqual(expect.arrayContaining(["sales_viewers", "sales_signups", "sales_ad_spend", "sales_clarity_daily", "sales_short_links"]));
     expect(tables.filter((t) => !SALES_MARKERS.some((m) => m.test(t)))).toEqual([]);
   });
 });

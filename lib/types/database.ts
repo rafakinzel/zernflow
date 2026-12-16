@@ -1104,6 +1104,24 @@ export interface Database {
         Update: Record<string, never>;
         Relationships: [];
       };
+      sales_short_links: {
+        Row: {
+          code: string;
+          workspace_id: string;
+          url: string;
+          created_by: string;
+          created_at: string;
+        };
+        Insert: {
+          code: string;
+          workspace_id: string;
+          url: string;
+          created_by: string;
+          created_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
       sales_viewers: {
         Row: {
           workspace_id: string;

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { shortenLink } from "@/lib/actions/short-links";
 import {
   LINK_LAUNCHES,
   LINK_MEDIUMS,
@@ -15,7 +16,7 @@ import { CAPTURE_TIME_ZONE } from "@/lib/sales/captacao/config";
 
 const field = "mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 
-/** The "Links com etiquetas" tab: pick, type the piece, copy. Stores nothing. */
+/** The "Links com etiquetas" tab: pick, type the piece, copy. Only "Encurtar" stores anything (code → link). */
 export function TaggedLinkBuilder() {
   const [page, setPage] = useState<string>(LINK_PAGES[0].url);
   const [source, setSource] = useState<LinkSource>("instagram");
@@ -23,15 +24,28 @@ export function TaggedLinkBuilder() {
   const [campaign, setCampaign] = useState<string>(LINK_LAUNCHES[0].campaign);
   const [piece, setPiece] = useState("");
   const [day, setDay] = useState(() => dayIn(CAPTURE_TIME_ZONE));
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"" | "long" | "short">("");
+  const [short, setShort] = useState<{ for: string; url?: string; error?: string } | null>(null);
+  const [shortening, startShortening] = useTransition();
 
   const dated = LINK_MEDIUMS.find((m) => m.value === medium)?.dated;
   const link = buildTaggedLink({ pageUrl: page, source, medium, campaign, piece, day });
 
-  async function copy() {
-    await navigator.clipboard.writeText(link);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  // A short link shown for an older version of the link would be wrong, so it only shows for this one.
+  const shortNow = short?.for === link ? short : null;
+
+  async function copy(text: string, which: "long" | "short") {
+    await navigator.clipboard.writeText(text);
+    setCopied(which);
+    setTimeout(() => setCopied(""), 2000);
+  }
+
+  function shorten() {
+    const target = link;
+    startShortening(async () => {
+      const r = await shortenLink(target);
+      setShort("short" in r ? { for: target, url: r.short } : { for: target, error: r.error });
+    });
   }
 
   return (
@@ -86,13 +100,40 @@ export function TaggedLinkBuilder() {
 
       <div className="rounded-lg border border-border bg-muted/40 p-3">
         <p className="break-all font-mono text-xs" aria-live="polite">{link}</p>
-        <button
-          type="button"
-          onClick={copy}
-          className="mt-3 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
-        >
-          {copied ? "Copiado" : "Copiar link"}
-        </button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => copy(link, "long")}
+            className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+          >
+            {copied === "long" ? "Copiado" : "Copiar link"}
+          </button>
+          {!shortNow?.url && (
+            <button
+              type="button"
+              onClick={shorten}
+              disabled={shortening}
+              className="rounded-md border border-border px-3 py-1.5 text-xs font-medium disabled:opacity-60"
+            >
+              {shortening ? "Encurtando…" : "Encurtar"}
+            </button>
+          )}
+        </div>
+
+        {shortNow?.url && (
+          <div className="mt-4 border-t border-border pt-3">
+            <p className="text-xs text-muted-foreground">Link curto (leva para o link acima, com as etiquetas)</p>
+            <p className="mt-1 break-all font-mono text-xs" aria-live="polite">{shortNow.url}</p>
+            <button
+              type="button"
+              onClick={() => copy(shortNow.url!, "short")}
+              className="mt-2 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+            >
+              {copied === "short" ? "Copiado" : "Copiar link curto"}
+            </button>
+          </div>
+        )}
+        {shortNow?.error && <p className="mt-3 text-xs text-red-600" role="alert">{shortNow.error}</p>}
       </div>
     </div>
   );

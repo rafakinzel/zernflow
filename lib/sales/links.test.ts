@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTaggedLink, pieceLabel, slugify, LINK_SOURCES } from "./links";
+import { buildTaggedLink, isShortenable, newShortCode, pieceLabel, slugify, LINK_SOURCES } from "./links";
 
 describe("slugify", () => {
   it("lower case, hyphens, no accents or spaces", () => {
@@ -56,5 +56,19 @@ describe("buildTaggedLink", () => {
 
   it("never offers meta, which belongs to the ads", () => {
     expect(LINK_SOURCES).not.toContain("meta");
+  });
+});
+
+describe("short links", () => {
+  it("only our own pages can be shortened, so /l/ never sends anyone elsewhere", () => {
+    const link = buildTaggedLink({ pageUrl: "https://thiagoborrelli.com/imersao/", source: "instagram", medium: "bio", campaign: "l24-captacao-imersao", piece: "", day: "2026-12-26" });
+    expect(isShortenable(link)).toBe(true);
+    expect(isShortenable("https://evil.com/?u=https://thiagoborrelli.com/imersao/")).toBe(false);
+    expect(isShortenable("https://thiagoborrelli.com.evil.com/imersao/")).toBe(false);
+    expect(isShortenable("javascript:alert(1)")).toBe(false);
+  });
+
+  it("codes are 6 characters the redirect and the database accept", () => {
+    for (let i = 0; i < 200; i++) expect(newShortCode()).toMatch(/^[A-Za-z0-9]{6}$/);
   });
 });

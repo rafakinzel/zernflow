@@ -60,3 +60,19 @@ export function buildTaggedLink(input: {
   url.searchParams.set("utm_term", "organico");
   return url.toString();
 }
+
+/** Short links live at bot.thiagoborrelli.com/l/<code> (migration 00037). */
+export const SHORT_LINK_BASE = "https://bot.thiagoborrelli.com/l/";
+
+/** Only links to one of our pages may be shortened, so /l/ never sends anyone elsewhere. */
+export function isShortenable(url: string): boolean {
+  return LINK_PAGES.some((p) => url.startsWith(p.url));
+}
+
+const CODE_CHARS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+/** 6 characters without look-alikes (0/O, 1/l/I): about 30 billion codes. */
+export function newShortCode(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return Array.from(bytes, (b) => CODE_CHARS[b % CODE_CHARS.length]).join("");
+}
