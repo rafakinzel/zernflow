@@ -59,6 +59,14 @@ describe("material links at publish", () => {
     expect(await conferirMateriais(copia, [{ ...original, status: "draft" }], false)).toBeNull();
   });
 
+  it("shows the word and the link problem together", async () => {
+    const copia = flow("b", "ORGANIZAR", `https://thiagoborrelli.com/material/${PDF}`);
+    copia.nodes.push({ type: "trigger", data: { keywords: [{ value: "NOVA", matchType: "exact" }] } } as never);
+    const problema = await conferirMateriais(copia, [{ ...original, status: "published" }], false);
+    expect(problema?.mensagem).toContain("mesma palavra-chave");
+    expect(problema?.mensagem).toContain("mesmo material");
+  });
+
   it("lets a new version of the same word, a new link and product pages through", () => {
     expect(flowComOMesmoMaterial({ ...original, id: "b" }, [original])).toBeNull();
     expect(flowComOMesmoMaterial(flow("b", "NOVA", "https://thiagoborrelli.com/material/2026-12/2-outra.pdf"), [original])).toBeNull();
