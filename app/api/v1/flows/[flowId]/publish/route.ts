@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { conferirMateriais } from "@/lib/materiais/conferir-link";
 import { BUILDER_TRIGGER_TYPES, buildDesiredTriggers } from "@/lib/flow-triggers";
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ flowId: string }> }
 ) {
   const { flowId } = await params;
@@ -38,6 +39,25 @@ export async function POST(
       { error: error?.message || "Flow not found" },
       { status: 404 }
     );
+
+  // A duplicated flow whose link nobody changed would send the wrong material
+  // (Rafa, 18/12/2026). Paused and archived flows count too.
+  const body = await request.json().catch(() => null);
+  const { data: outros, error: outrosError } = await supabase
+    .from("flows")
+    .select("id, name, nodes, status")
+    .eq("workspace_id", membership.workspace_id)
+    .neq("id", flowId);
+  if (outrosError) {
+    return NextResponse.json({ error: outrosError.message }, { status: 500 });
+  }
+  const problema = await conferirMateriais(flow, outros ?? [], body?.materialRepetidoConfirmado === true);
+  if (problema) {
+    return NextResponse.json(
+      { error: problema.mensagem, materialComProblema: true, podeConfirmar: problema.podeConfirmar },
+      { status: 409 }
+    );
+  }
 
   // Update flow status to published and increment version.
   //

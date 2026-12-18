@@ -132,6 +132,8 @@ function FlowCanvasInner({ flow }: FlowCanvasProps) {
   /** The row's updated_at as this tab loaded it; the guard against stale saves. */
   const [baseUpdatedAt, setBaseUpdatedAt] = useState(flow.updated_at);
   const [conflict, setConflict] = useState(false);
+  /** Why the server refused to publish a material link. */
+  const [linkProblem, setLinkProblem] = useState<{ text: string; canConfirm: boolean } | null>(null);
   /** Kept locally so the badge and the Pause button react without a reload. */
   const [flowStatus, setFlowStatus] = useState<FlowStatus>(flow.status);
   const [pausing, setPausing] = useState(false);
@@ -555,8 +557,9 @@ function FlowCanvasInner({ flow }: FlowCanvasProps) {
     }
   }, [saveFlow, router]);
 
-  const handlePublish = useCallback(async () => {
+  const handlePublish = useCallback(async (materialRepetidoConfirmado = false) => {
     setPublishing(true);
+    setLinkProblem(null);
     try {
       // Publishing starts with a save, so a refused save must stop the
       // publish too. Carrying on would put this tab's stale graph live,
@@ -567,8 +570,15 @@ function FlowCanvasInner({ flow }: FlowCanvasProps) {
       // Then call the publish API which increments version and saves snapshot
       const res = await fetch(`/api/v1/flows/${flow.id}/publish`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ materialRepetidoConfirmado }),
       });
       if (!res.ok) {
+        const refused = await res.json().catch(() => null);
+        if (refused?.materialComProblema) {
+          setLinkProblem({ text: refused.error, canConfirm: refused.podeConfirmar === true });
+          return;
+        }
         console.error("Failed to publish flow");
         setSaveError("Failed to publish");
         setTimeout(() => setSaveError(null), 3000);
@@ -607,6 +617,29 @@ function FlowCanvasInner({ flow }: FlowCanvasProps) {
             className="rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background"
           >
             Reload
+          </button>
+        </div>
+      )}
+
+      {linkProblem && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 border-b border-red-500/40 bg-red-500/10 px-4 py-2.5">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-red-500" />
+          <p className="flex-1 text-sm text-foreground">{linkProblem.text}</p>
+          {linkProblem.canConfirm && (
+            <button
+              type="button"
+              onClick={() => handlePublish(true)}
+              className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
+            >
+              É de propósito, publicar
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setLinkProblem(null)}
+            className="rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background"
+          >
+            Vou corrigir
           </button>
         </div>
       )}
@@ -789,7 +822,7 @@ function FlowCanvasInner({ flow }: FlowCanvasProps) {
             </button>
           )}
           <button
-            onClick={handlePublish}
+            onClick={() => handlePublish()}
             disabled={publishing}
             className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
           >

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { linkSemDesvio } from "@/lib/materiais/arquivo";
 
 type Props = {
   slug: string;
@@ -28,7 +29,7 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
     },
     () => null
   );
-  const pdfUrl = liberado ?? salvo;
+  const pdfUrl = liberado ?? (salvo && linkSemDesvio(salvo));
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -258,7 +259,7 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
       </section>
 
       <footer className="border-t border-[#D5DEE3] bg-white">
-        <div className="mx-auto flex max-w-5xl flex-col gap-4 px-5 py-8 text-sm text-[#56656F] md:flex-row md:items-center md:justify-between">
+        <div className="mx-auto flex max-w-5xl flex-col items-center gap-4 px-5 py-8 text-center text-sm text-[#56656F]">
           <div className="max-w-2xl leading-relaxed">
             <p>
               <strong className="text-[#1B2A33]">Thiago Borrelli</strong> é investidor, CNPI-P e Financial Adviser na
@@ -266,7 +267,7 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
             </p>
             <p>Esse material é conteúdo gratuito e não é recomendação de investimento.</p>
           </div>
-          <div className="flex gap-5">
+          <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
             <a href="https://www.instagram.com/thiagoborrelli/" target="_blank" rel="noopener" className="underline">
               @thiagoborrelli
             </a>

@@ -46,7 +46,8 @@ export function FlowStatusToggle({
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         setError(body?.error || "Could not change this flow.");
-        setTimeout(() => setError(null), 4000);
+        // A repeated material can only be confirmed inside the flow.
+        setTimeout(() => setError(null), body?.materialComProblema ? 15000 : 4000);
         return;
       }
       router.refresh();
