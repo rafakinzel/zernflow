@@ -28,6 +28,7 @@ import {
 } from "@/lib/activecampaign";
 import { executeAiResponse } from "./nodes/ai-response";
 import { privateReplyOptions, withButtonLinks } from "./private-reply-options";
+import { personalizarBotoes } from "@/lib/materiais/codigo";
 import { isStopRequest } from "./opt-out";
 import { handleTypedDuringFlow } from "./typed-during-flow";
 import { adaptMessage } from "./platform-adapter";
@@ -776,7 +777,12 @@ async function sendFirstMessageAsPrivateReply(
   const first = data.messages[0];
   if (!first) return;
 
-  const adapted = adaptMessage(first, context.platform ?? "instagram");
+  // A link button that asks for {{codigo_lead}} gets this contact's signed
+  // code (lib/materiais/codigo.ts); every other button goes out as drawn.
+  const adapted = adaptMessage(
+    personalizarBotoes(first, context.contactId),
+    context.platform ?? "instagram"
+  );
   const text = interpolateVariables(adapted.text, context.variables || {});
   const target = {
     accountId: lateAccountId,
@@ -935,7 +941,7 @@ async function executeSendMessage(
       await new Promise((resolve) => setTimeout(resolve, waitMs));
     }
 
-    const adapted = adaptMessage(msg, context.platform!);
+    const adapted = adaptMessage(personalizarBotoes(msg, context.contactId), context.platform!);
     const text = interpolateVariables(adapted.text, context.variables || {});
 
     try {
