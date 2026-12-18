@@ -198,7 +198,7 @@ Materials live in `lib/materiais/iscas.ts`.
   link on the buttons, is a Cloudflare redirect rule ("Materiais gratuitos").
 - Publishing a flow checks its material links (`lib/materiais/conferir-link.ts`):
   a link that does not open is refused, and a material already handed out by a
-  flow with other words needs a confirmation in the builder. Saving a flow that is
+  flow with other words, or a word another live flow answers, needs a confirmation in the builder. Saving a flow that is
   already live does not go through this check.
 - Numbers are `material_view` and `material_signup` in `analytics_events`. To
   measure taps, count distinct contacts, not rows.

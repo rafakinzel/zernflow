@@ -543,7 +543,8 @@ Cada lead traz: `id` (nosso número), `criado_em`, `primeiro_nome`, `respostas` 
 
 Só pela Rafa: ela abre o flow no construtor, revisa e clica em Publicar. O
 Borrelli Chat recusa se o link do material não abre, e pede confirmação se
-outro flow, com outra palavra, já entrega o mesmo material (18/12/2026). A
+outro flow já entrega o mesmo material com palavras diferentes ou já está no
+ar com a mesma palavra (18/12/2026). A
 publicação reconstrói os gatilhos do flow a partir dos nós, já ativos, e muda
 o status para `published`. O motor só dispara um comentário quando as duas
 coisas valem (gatilho ativo e flow publicado, ver `lib/comment-processor.ts`),

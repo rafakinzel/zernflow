@@ -14,6 +14,7 @@ export interface FlowParaConferir {
   id: string;
   name: string;
   nodes: unknown;
+  status?: string;
 }
 
 export interface ProblemaDeLink {
@@ -87,6 +88,17 @@ export function flowComOMesmoMaterial(flow: FlowParaConferir, outros: FlowParaCo
   );
 }
 
+/** Another flow on the air with one of this material flow's words: both would answer. */
+export function flowNoArComAMesmaPalavra(flow: FlowParaConferir, outros: FlowParaConferir[]): FlowParaConferir | null {
+  if (materiaisDoFlow(flow.nodes).length === 0) return null;
+  const palavras = palavrasDoFlow(flow.nodes);
+  return (
+    outros.find(
+      (o) => o.id !== flow.id && o.status === "published" && palavrasDoFlow(o.nodes).some((p) => palavras.includes(p))
+    ) ?? null
+  );
+}
+
 async function naoAbre(material: string): Promise<boolean> {
   if (material.startsWith("pagina:")) return !acharIsca(material.slice("pagina:".length));
   const caminho = material.slice("pdf:".length);
@@ -118,6 +130,13 @@ export async function conferirMateriais(
     }
   }
   if (confirmado) return null;
+  const mesmaPalavra = flowNoArComAMesmaPalavra(flow, outros);
+  if (mesmaPalavra) {
+    return {
+      mensagem: `O flow não foi publicado: o "${mesmaPalavra.name}" já está no ar com a mesma palavra-chave, e a pessoa pode receber o material errado. Troque a palavra no gatilho ou pause o outro flow. Se for de propósito, confirme dentro do flow, ao clicar em publicar.`,
+      podeConfirmar: true,
+    };
+  }
   const repetido = flowComOMesmoMaterial(flow, outros);
   if (!repetido) return null;
   return {

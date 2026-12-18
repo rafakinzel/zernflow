@@ -631,7 +631,7 @@ function FlowCanvasInner({ flow }: FlowCanvasProps) {
               onClick={() => handlePublish(true)}
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
             >
-              É o mesmo material mesmo, publicar
+              É de propósito, publicar
             </button>
           )}
           <button

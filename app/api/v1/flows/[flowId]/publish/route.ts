@@ -45,7 +45,7 @@ export async function POST(
   const body = await request.json().catch(() => null);
   const { data: outros, error: outrosError } = await supabase
     .from("flows")
-    .select("id, name, nodes")
+    .select("id, name, nodes, status")
     .eq("workspace_id", membership.workspace_id)
     .neq("id", flowId);
   if (outrosError) {
