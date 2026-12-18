@@ -180,7 +180,6 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
                   </button>
 
                   <p className="mt-3 text-xs leading-relaxed text-[#56656F]">
-                    Você também passa a receber por e-mail a carta semanal do Thiago e pode sair quando quiser.{" "}
                     <a
                       href="https://thiagoborrelli.com/politica-de-privacidade/"
                       target="_blank"
