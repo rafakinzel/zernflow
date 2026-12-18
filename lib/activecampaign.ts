@@ -288,6 +288,7 @@ export async function getWorkspaceCredentials(
 export interface ACContactDetail {
   id: string;
   email: string;
+  firstName?: string;
   /** Subscriptions as the API reports them: list id, status ("1" subscribed) and date. */
   lists: Array<{ list: string; status: string; sdate: string | null }>;
   /** Custom field values by field id. */
@@ -305,7 +306,7 @@ export async function getContactDetail(
 ): Promise<ACContactDetail | null> {
   if (!/^\d+$/.test(contactId)) return null;
   let data: {
-    contact?: { id?: string; email?: string };
+    contact?: { id?: string; email?: string; firstName?: string | null };
     contactLists?: Array<{ list?: string | number; status?: string | number; sdate?: string | null }>;
     fieldValues?: Array<{ field?: string | number; value?: string | null }>;
   };
@@ -323,6 +324,7 @@ export async function getContactDetail(
   return {
     id: String(data.contact.id),
     email: data.contact.email,
+    firstName: data.contact.firstName?.trim() || undefined,
     lists: (data.contactLists ?? []).map((cl) => ({
       list: String(cl.list ?? ""),
       status: String(cl.status ?? ""),
