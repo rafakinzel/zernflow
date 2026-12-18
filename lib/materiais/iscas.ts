@@ -25,6 +25,13 @@ export interface Isca {
 
 const WORKSPACE_TB = "951b3f81-06f9-40a2-b071-21698f02ce40";
 
+/**
+ * ActiveCampaign list "Newsletter" (id 4): everybody who comes from Instagram
+ * goes there (Rafa, 20/11/2026). Joining sends the welcome e-mail (automation
+ * 19) and the weekly letter, which the sign-up form says.
+ */
+export const AC_LISTA_NEWSLETTER = "4";
+
 /** ActiveCampaign field "Instagram" (id 21), created 18/12/2026. */
 export const AC_CAMPO_INSTAGRAM = "21";
 

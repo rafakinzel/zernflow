@@ -180,7 +180,7 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
                   </button>
 
                   <p className="mt-3 text-xs leading-relaxed text-[#56656F]">
-                    Sem spam. Você pode parar de receber quando quiser.{" "}
+                    Você também passa a receber por e-mail a carta semanal do Thiago e pode sair quando quiser.{" "}
                     <a
                       href="https://thiagoborrelli.com/politica-de-privacidade/"
                       target="_blank"
@@ -260,16 +260,19 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
 
       <footer className="border-t border-[#D5DEE3] bg-white">
         <div className="mx-auto flex max-w-5xl flex-col gap-4 px-5 py-8 text-sm text-[#56656F] md:flex-row md:items-center md:justify-between">
-          <p className="max-w-2xl leading-relaxed">
-            <strong className="text-[#1B2A33]">Thiago Borrelli</strong> é engenheiro, investe desde 2004 e é Financial
-            Adviser licenciado na Austrália. Conteúdo educativo, não é recomendação para o seu caso.
-          </p>
+          <div className="max-w-2xl leading-relaxed">
+            <p>
+              <strong className="text-[#1B2A33]">Thiago Borrelli</strong> é investidor, CNPI-P e Financial Adviser na
+              Austrália.
+            </p>
+            <p>Esse material é conteúdo gratuito e não é recomendação de investimento.</p>
+          </div>
           <div className="flex gap-5">
             <a href="https://www.instagram.com/thiagoborrelli/" target="_blank" rel="noopener" className="underline">
               @thiagoborrelli
             </a>
             <a href="https://thiagoborrelli.com/politica-de-privacidade/" target="_blank" rel="noopener" className="underline">
-              Privacidade
+              Política de privacidade
             </a>
           </div>
         </div>
