@@ -50,7 +50,7 @@ const ISCAS: Isca[] = [
       "Quanto investir por mês em 2027, decidido com a cabeça fria",
     ],
     pdfUrl:
-      "https://thiagoborrelli.com/material/2026-12/1796455243566-isca-organizar-antes-de-janeiro.pdf",
+      "https://materiais.thiagoborrelli.com/material/2026-12/1796455243566-isca-organizar-antes-de-janeiro.pdf",
     paginas: [1, 2, 3, 4, 5, 6, 7].map((n) => `/materiais/teste/pag-${n}.jpg`),
     tagIds: ["150", "151"],
     teste: true,
