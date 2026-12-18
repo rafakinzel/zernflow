@@ -180,6 +180,17 @@ describe("joining the newsletter", () => {
     expect(writes).toEqual([{ contactList: { list: 4, contact: 7, status: 1 } }]);
   });
 
+  it("leaves alone somebody who left another list", async () => {
+    const writes = fakeAC([{ list: "3", status: "2" }]);
+    expect(await inscreverNaLista(cred, "7", "4")).toBe(false);
+    expect(writes).toEqual([]);
+  });
+
+  it("refuses a name with a link in it", () => {
+    expect(validarCadastro({ nome: "tinyurl.com/x", email: "a@b.com" }).ok).toBe(false);
+    expect(validarCadastro({ nome: "J.Silva", email: "a@b.com" }).ok).toBe(true);
+  });
+
   it("never brings back somebody who unsubscribed", async () => {
     const writes = fakeAC([{ list: "4", status: "2" }]);
     expect(await inscreverNaLista(cred, "7", "4")).toBe(false);

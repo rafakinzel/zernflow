@@ -21,7 +21,7 @@ export function validarCadastro(body: Record<string, unknown>): Cadastro {
   const email = String(body.email ?? "").trim().toLowerCase().slice(0, 254);
 
   if (nome.length < 2) return { ok: false, erro: "Escreve o seu nome." };
-  if (/https?:|www\.|[<>]/i.test(nome)) return { ok: false, erro: "Escreve só o seu nome." };
+  if (/https?:|www\.|\.[a-z]{2,}\/|[<>]/i.test(nome)) return { ok: false, erro: "Escreve só o seu nome." };
   if (!EMAIL.test(email)) return { ok: false, erro: "Confere o seu e-mail." };
   return { ok: true, nome, email };
 }

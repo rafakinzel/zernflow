@@ -34,7 +34,8 @@ export async function salvarNoActiveCampaign(
 }
 
 /**
- * Puts the contact on a list, unless they have ever been on it: somebody who
+ * Puts the contact on a list, unless they have ever been on it or have left
+ * any other: the weekly letter goes to many lists, and somebody who
  * unsubscribed must not be brought back by an e-mail nobody confirmed.
  * Returns whether the contact was added now.
  */
@@ -44,7 +45,7 @@ export async function inscreverNaLista(
   listId: string
 ): Promise<boolean> {
   const detalhe = await getContactDetail(credentials, contactId);
-  if (!detalhe || detalhe.lists.some((l) => l.list === listId)) return false;
+  if (!detalhe || detalhe.lists.some((l) => l.list === listId || l.status === "2")) return false;
   await addContactToList(credentials, { contactId, listId });
   return true;
 }
