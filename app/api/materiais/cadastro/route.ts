@@ -1,19 +1,21 @@
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { acharIsca, AC_CAMPO_INSTAGRAM } from "@/lib/materiais/iscas";
 import { lerCodigo } from "@/lib/materiais/codigo";
-import { addTagToContact, getWorkspaceCredentials, syncContact } from "@/lib/activecampaign";
+import { addTagToContact, getWorkspaceCredentials } from "@/lib/activecampaign";
+import { salvarNoActiveCampaign } from "@/lib/materiais/contato-ac";
 import { validarCadastro } from "@/lib/materiais/validar";
 
 /**
  * Sign-up from a material page: name and e-mail go to ActiveCampaign with the
  * material's tags and, when the link carried a valid code, the Instagram @ of
  * the contact who tapped the button. Public by design; the guards are a
- * hidden field robots fill, a minimum time on the page and a cap per address.
+ * hidden field robots fill and a cap per address, high enough for a shared
+ * Wi-Fi or a mobile carrier's address.
  */
 
-const LIMITE_POR_HORA = 5;
+const LIMITE_POR_HORA = 30;
 
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
@@ -34,7 +36,9 @@ export async function POST(request: Request) {
   const supabase = await createServiceClient();
 
   const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
-  const ipHash = ip ? createHash("sha256").update(`materiais:${ip}`).digest("hex").slice(0, 32) : null;
+  // Keyed, so the stored value cannot be turned back into an address by trying them all.
+  const segredo = process.env.MATERIAIS_SECRET;
+  const ipHash = ip && segredo ? createHmac("sha256", segredo).update(`ip:${ip}`).digest("hex").slice(0, 32) : null;
   if (ipHash) {
     const desde = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const { count } = await supabase
@@ -55,7 +59,7 @@ export async function POST(request: Request) {
   if (idDoCodigo) {
     const { data: contato } = await supabase
       .from("contacts")
-      .select("id, email, workspace_id")
+      .select("id")
       .eq("id", idDoCodigo)
       .eq("workspace_id", isca.workspaceId)
       .maybeSingle();
@@ -69,9 +73,6 @@ export async function POST(request: Request) {
         .limit(1)
         .maybeSingle();
       instagram = canal?.platform_username ? `@${canal.platform_username.replace(/^@/, "")}` : null;
-      if (!contato.email) {
-        await supabase.from("contacts").update({ email }).eq("id", contato.id);
-      }
     }
   }
 
@@ -83,10 +84,11 @@ export async function POST(request: Request) {
 
   let acId: string;
   try {
-    acId = await syncContact(credentials, {
+    acId = await salvarNoActiveCampaign(credentials, {
+      nome,
       email,
-      firstName: nome,
-      ...(instagram ? { fieldValues: [{ field: AC_CAMPO_INSTAGRAM, value: instagram }] } : {}),
+      instagram,
+      campoInstagram: AC_CAMPO_INSTAGRAM,
     });
   } catch (error) {
     console.error("[materiais] ActiveCampaign sync failed:", error);
@@ -101,12 +103,13 @@ export async function POST(request: Request) {
     }
   }
 
-  await supabase.from("analytics_events").insert({
+  const { error: erroEvento } = await supabase.from("analytics_events").insert({
     workspace_id: isca.workspaceId,
     contact_id: contactId,
     event_type: "material_signup",
     metadata: { slug: isca.slug, com_instagram: Boolean(instagram), ip_hash: ipHash },
   });
+  if (erroEvento) console.error("[materiais] sign-up saved but not counted:", erroEvento);
 
   return NextResponse.json({ ok: true, pdfUrl: isca.pdfUrl });
 }
