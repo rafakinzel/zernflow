@@ -158,7 +158,7 @@ describe("saving to ActiveCampaign", () => {
   });
 });
 
-describe("joining the newsletter", () => {
+describe("joining the materials list", () => {
   const cred = { baseUrl: "https://x.api-us1.com", apiKey: "k" };
   afterEach(() => vi.unstubAllGlobals());
 
@@ -180,10 +180,10 @@ describe("joining the newsletter", () => {
     expect(writes).toEqual([{ contactList: { list: 4, contact: 7, status: 1 } }]);
   });
 
-  it("leaves alone somebody who left another list", async () => {
+  it("adds somebody who left another list", async () => {
     const writes = fakeAC([{ list: "3", status: "2" }]);
-    expect(await inscreverNaLista(cred, "7", "4")).toBe(false);
-    expect(writes).toEqual([]);
+    expect(await inscreverNaLista(cred, "7", "27")).toBe(true);
+    expect(writes).toEqual([{ contactList: { list: 27, contact: 7, status: 1 } }]);
   });
 
   it("refuses a name with a link in it", () => {

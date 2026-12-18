@@ -6,8 +6,8 @@
  *
  * `tagIds` are ActiveCampaign tag ids (the API takes ids, not names).
  * `teste: true` keeps the page out of search engines and marks it as the
- * pilot: its sign-ups carry the "teste" tag. They also join the
- * newsletter, so check who is a real person before deleting any.
+ * pilot: its sign-ups carry the "teste" tag. Check who is a
+ * real person before deleting any.
  */
 
 export interface Isca {
@@ -27,11 +27,11 @@ export interface Isca {
 const WORKSPACE_TB = "951b3f81-06f9-40a2-b071-21698f02ce40";
 
 /**
- * ActiveCampaign list "Newsletter" (id 4): everybody who comes from Instagram
- * goes there (Rafa, 20/11/2026). Joining sends the welcome e-mail (automation
- * 19) and the weekly letter, which the sign-up form says.
+ * ActiveCampaign list "Materiais digitais (iscas)" (id 27): everybody who signs
+ * up for a material, and only them. Not the newsletter, which is for people who
+ * asked for the letters (Rafa, 18/12/2026). Which material is in the tags.
  */
-export const AC_LISTA_NEWSLETTER = "4";
+export const AC_LISTA_MATERIAIS = "27";
 
 /** ActiveCampaign field "Instagram" (id 21), created 18/12/2026. */
 export const AC_CAMPO_INSTAGRAM = "21";
