@@ -177,6 +177,22 @@ own replies and not only theirs.
   column or limiting updates to the owner touches the settings, avatar and
   ActiveCampaign screens; do it with those tested.
 
+## Material pages (pilot, Rafa, 18/12/2026)
+
+`materiais.thiagoborrelli.com/<slug>` is this app: `middleware.ts` serves only
+`app/materiais` and its sign-up there, and the root lists nothing on purpose.
+Materials live in `lib/materiais/iscas.ts`.
+
+- A Send Message link button with `?c={{codigo_lead}}` gets the contact's
+  signed code, which ties the e-mail to the Instagram @. It works only in
+  those buttons: in a carousel, in plain text or in a broadcast it goes out raw.
+- `MATERIAIS_SECRET` (Vercel, Production only) signs the code. Changing it
+  makes links already sent open without the @.
+- The e-mail is never confirmed, so a sign-up must not rewrite an existing
+  ActiveCampaign contact (`contato-ac.ts`) nor fill `contacts.email`.
+- Numbers are `material_view` and `material_signup` in `analytics_events`. To
+  measure taps, count distinct contacts, not rows.
+
 ## The sales area (Rafa, 07/12/2026)
 
 `/dashboard/vendas` is the Central de Vendas page: sales from Stripe and

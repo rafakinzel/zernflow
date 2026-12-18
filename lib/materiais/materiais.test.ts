@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { salvarNoActiveCampaign } from "./contato-ac";
 import { criarCodigo, lerCodigo, personalizarBotoes, personalizarLink } from "./codigo";
 import { validarCadastro } from "./validar";
 import { destinoDeMateriais, ehHostDeMateriais } from "./host";
@@ -78,9 +79,9 @@ describe("sign-up check", () => {
     });
   });
 
-  it("treats the hidden field and a too-fast form as a robot", () => {
+  it("treats only the hidden field as a robot, never a quick autofill", () => {
     expect(validarCadastro({ nome: "Ana", email: "a@b.com", site: "x", t: 9000 })).toEqual({ ok: false, robo: true });
-    expect(validarCadastro({ nome: "Ana", email: "a@b.com", t: 500 })).toEqual({ ok: false, robo: true });
+    expect(validarCadastro({ nome: "Ana", email: "a@b.com", t: 500 }).ok).toBe(true);
   });
 
   it("refuses a bad e-mail or a link as a name", () => {
@@ -105,5 +106,48 @@ describe("materiais host", () => {
     expect(destinoDeMateriais("/dashboard")).toEqual({ tipo: "reescrever", caminho: "/materiais/dashboard" });
     expect(destinoDeMateriais("/dashboard/flows")).toEqual({ tipo: "nao_existe" });
     expect(destinoDeMateriais("/api/v1/flows")).toEqual({ tipo: "nao_existe" });
+  });
+});
+
+describe("saving to ActiveCampaign", () => {
+  const cred = { baseUrl: "https://x.api-us1.com", apiKey: "k" };
+  const pedido = { nome: "Ana", email: "ana@exemplo.com", instagram: "@ana", campoInstagram: "21" };
+  afterEach(() => vi.unstubAllGlobals());
+
+  function fakeAC(existing: { id: string; instagram?: string } | null) {
+    const writes: unknown[] = [];
+    vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
+      const u = String(url);
+      if (init?.method === "POST") {
+        writes.push(JSON.parse(String(init.body)));
+        return Response.json({ contact: { id: existing?.id ?? "9" } });
+      }
+      if (u.includes("contacts?email=")) return Response.json({ contacts: existing ? [{ id: existing.id }] : [] });
+      return Response.json({
+        contact: { id: existing!.id, email: pedido.email },
+        fieldValues: existing!.instagram ? [{ field: "21", value: existing!.instagram }] : [],
+      });
+    });
+    return writes;
+  }
+
+  it("creates a new person with name and @", async () => {
+    const writes = fakeAC(null);
+    expect(await salvarNoActiveCampaign(cred, pedido)).toBe("9");
+    expect(writes).toEqual([
+      { contact: { email: "ana@exemplo.com", firstName: "Ana", fieldValues: [{ field: "21", value: "@ana" }] } },
+    ]);
+  });
+
+  it("never changes the name or @ somebody already has", async () => {
+    const writes = fakeAC({ id: "7", instagram: "@outra" });
+    expect(await salvarNoActiveCampaign(cred, pedido)).toBe("7");
+    expect(writes).toEqual([]);
+  });
+
+  it("fills in an empty @ without touching the name", async () => {
+    const writes = fakeAC({ id: "7" });
+    expect(await salvarNoActiveCampaign(cred, pedido)).toBe("7");
+    expect(writes).toEqual([{ contact: { email: "ana@exemplo.com", fieldValues: [{ field: "21", value: "@ana" }] } }]);
   });
 });

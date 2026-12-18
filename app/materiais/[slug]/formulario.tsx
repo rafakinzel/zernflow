@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 type Props = {
   slug: string;
@@ -31,33 +31,40 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
   const pdfUrl = liberado ?? salvo;
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const abertoEm = useRef(0);
 
   useEffect(() => {
     // The code is for this person only: take it off the address bar so a
     // shared link does not carry their @ to somebody else's sign-up.
-    abertoEm.current = Date.now();
+    // Kept for this tab, so a reload before signing up does not lose it.
+    if (codigo) {
+      try {
+        window.sessionStorage.setItem(`${chave}:c`, codigo);
+      } catch {}
+    }
     if (window.location.search) {
       window.history.replaceState(null, "", window.location.pathname);
     }
-  }, []);
+  }, [chave, codigo]);
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErro(null);
     setEnviando(true);
     const dados = new FormData(e.currentTarget);
+    let c = codigo;
+    try {
+      c = c ?? window.sessionStorage.getItem(`${chave}:c`);
+    } catch {}
     try {
       const resposta = await fetch("/api/materiais/cadastro", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           slug,
-          c: codigo,
+          c,
           nome: dados.get("nome"),
           email: dados.get("email"),
           site: dados.get("site"),
-          t: Date.now() - abertoEm.current,
         }),
       });
       const json = await resposta.json().catch(() => ({}));

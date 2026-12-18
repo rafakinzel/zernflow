@@ -1,10 +1,9 @@
 /**
  * Checks a material sign-up before anything is saved.
  *
- * `site` is a field hidden from people: only a robot fills it. `t` is how long
- * the page was open, in ms; a person needs more than two seconds to type a
- * name and an e-mail. Both cases are answered as a success, so a robot learns
- * nothing, and nothing is saved.
+ * `site` is a field hidden from people: only a robot fills it. It is answered
+ * as a success, so the robot learns nothing, and nothing is saved. Time on the
+ * page is not a sign of a robot: autofill signs a person up in a second.
  */
 
 export type Cadastro =
@@ -16,7 +15,6 @@ const EMAIL = /^[^\s@<>()[\],;:"]+@[^\s@<>()[\],;:"]+\.[a-z]{2,}$/i;
 
 export function validarCadastro(body: Record<string, unknown>): Cadastro {
   if (typeof body.site === "string" && body.site.trim() !== "") return { ok: false, robo: true };
-  if (typeof body.t === "number" && body.t < 2000) return { ok: false, robo: true };
 
   const nome = String(body.nome ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
   const email = String(body.email ?? "").trim().toLowerCase().slice(0, 254);

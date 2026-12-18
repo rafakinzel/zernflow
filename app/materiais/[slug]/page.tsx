@@ -43,12 +43,13 @@ export default async function PaginaMaterial({ params, searchParams }: Props) {
   const contactId = lerCodigo(c ?? null);
   try {
     const supabase = await createServiceClient();
-    await supabase.from("analytics_events").insert({
+    const { error } = await supabase.from("analytics_events").insert({
       workspace_id: isca.workspaceId,
       contact_id: contactId,
       event_type: "material_view",
       metadata: { slug: isca.slug, com_codigo: Boolean(contactId) },
     });
+    if (error) console.error("[materiais] view not recorded:", error);
   } catch (error) {
     console.error("[materiais] view not recorded:", error);
   }
