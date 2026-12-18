@@ -64,7 +64,7 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
           c,
           nome: dados.get("nome"),
           email: dados.get("email"),
-          site: dados.get("site"),
+          campo_b7: dados.get("campo_b7"),
         }),
       });
       const json = await resposta.json().catch(() => ({}));
@@ -160,8 +160,8 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
 
                   {/* Hidden from people; only robots fill it. */}
                   <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
-                    <label htmlFor="site">Site</label>
-                    <input id="site" name="site" type="text" tabIndex={-1} autoComplete="off" />
+                    <label htmlFor="campo_b7">Deixe em branco</label>
+                    <input id="campo_b7" name="campo_b7" type="text" tabIndex={-1} autoComplete="off" />
                   </div>
 
                   {erro && (

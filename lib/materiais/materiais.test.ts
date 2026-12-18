@@ -80,7 +80,7 @@ describe("sign-up check", () => {
   });
 
   it("treats only the hidden field as a robot, never a quick autofill", () => {
-    expect(validarCadastro({ nome: "Ana", email: "a@b.com", site: "x", t: 9000 })).toEqual({ ok: false, robo: true });
+    expect(validarCadastro({ nome: "Ana", email: "a@b.com", campo_b7: "x", t: 9000 })).toEqual({ ok: false, robo: true });
     expect(validarCadastro({ nome: "Ana", email: "a@b.com", t: 500 }).ok).toBe(true);
   });
 
@@ -114,7 +114,7 @@ describe("saving to ActiveCampaign", () => {
   const pedido = { nome: "Ana", email: "ana@exemplo.com", instagram: "@ana", campoInstagram: "21" };
   afterEach(() => vi.unstubAllGlobals());
 
-  function fakeAC(existing: { id: string; instagram?: string } | null) {
+  function fakeAC(existing: { id: string; nome?: string; instagram?: string } | null) {
     const writes: unknown[] = [];
     vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
       const u = String(url);
@@ -124,7 +124,7 @@ describe("saving to ActiveCampaign", () => {
       }
       if (u.includes("contacts?email=")) return Response.json({ contacts: existing ? [{ id: existing.id }] : [] });
       return Response.json({
-        contact: { id: existing!.id, email: pedido.email },
+        contact: { id: existing!.id, email: pedido.email, firstName: existing!.nome ?? "" },
         fieldValues: existing!.instagram ? [{ field: "21", value: existing!.instagram }] : [],
       });
     });
@@ -140,13 +140,19 @@ describe("saving to ActiveCampaign", () => {
   });
 
   it("never changes the name or @ somebody already has", async () => {
-    const writes = fakeAC({ id: "7", instagram: "@outra" });
+    const writes = fakeAC({ id: "7", nome: "Maria", instagram: "@outra" });
     expect(await salvarNoActiveCampaign(cred, pedido)).toBe("7");
     expect(writes).toEqual([]);
   });
 
+  it("fills in an empty name", async () => {
+    const writes = fakeAC({ id: "7", instagram: "@ana" });
+    expect(await salvarNoActiveCampaign(cred, { ...pedido, instagram: null })).toBe("7");
+    expect(writes).toEqual([{ contact: { email: "ana@exemplo.com", firstName: "Ana" } }]);
+  });
+
   it("fills in an empty @ without touching the name", async () => {
-    const writes = fakeAC({ id: "7" });
+    const writes = fakeAC({ id: "7", nome: "Maria" });
     expect(await salvarNoActiveCampaign(cred, pedido)).toBe("7");
     expect(writes).toEqual([{ contact: { email: "ana@exemplo.com", fieldValues: [{ field: "21", value: "@ana" }] } }]);
   });

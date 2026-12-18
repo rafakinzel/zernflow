@@ -29,7 +29,10 @@ export async function POST(request: Request) {
   if (!isca) return NextResponse.json({ error: "Material não encontrado." }, { status: 404 });
 
   const resultado = validarCadastro(body);
-  if (resultado.robo) return NextResponse.json({ ok: true, pdfUrl: isca.pdfUrl }); // say nothing to a robot
+  if (resultado.robo) {
+    console.warn("[materiais] hidden field filled, sign-up not saved:", isca.slug);
+    return NextResponse.json({ ok: true, pdfUrl: isca.pdfUrl }); // say nothing to a robot
+  }
   if (!resultado.ok) return NextResponse.json({ error: resultado.erro }, { status: 400 });
   const { nome, email } = resultado;
 
@@ -38,6 +41,7 @@ export async function POST(request: Request) {
   const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
   // Keyed, so the stored value cannot be turned back into an address by trying them all.
   const segredo = process.env.MATERIAIS_SECRET;
+  if (!segredo) console.error("[materiais] MATERIAIS_SECRET is missing: no cap per address and no @");
   const ipHash = ip && segredo ? createHmac("sha256", segredo).update(`ip:${ip}`).digest("hex").slice(0, 32) : null;
   if (ipHash) {
     const desde = new Date(Date.now() - 60 * 60 * 1000).toISOString();
