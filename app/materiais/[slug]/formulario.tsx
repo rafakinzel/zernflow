@@ -120,9 +120,9 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
               ) : (
                 <form onSubmit={enviar} noValidate>
                   <h2 className="text-xl font-bold" style={{ fontFamily: "var(--font-sora), sans-serif" }}>
-                    Onde eu te entrego o material?
+                    Baixa o checklist aqui
                   </h2>
-                  <p className="mt-1.5 text-[15px] text-[#56656F]">Coloca o seu nome e o seu e-mail.</p>
+                  <p className="mt-1.5 text-[15px] text-[#56656F]">Coloca o seu nome e o seu e-mail, e o PDF abre aqui nesta página.</p>
 
                   <label className="mt-5 block text-sm font-medium" htmlFor="nome">
                     Nome
@@ -192,7 +192,7 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
 
       <section className="mx-auto max-w-5xl px-5 py-12 md:py-16">
         <h2 className="text-2xl font-bold md:text-3xl" style={{ fontFamily: "var(--font-sora), sans-serif", color: AZUL }}>
-          {pdfUrl ? "O que tem dentro" : "O que você vai fazer com ele"}
+          O que você vai saber no final
         </h2>
         <ol className="mt-6 grid gap-3 md:grid-cols-2">
           {itens.map((item, i) => (
