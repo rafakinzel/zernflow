@@ -6,7 +6,8 @@
  *
  * `tagIds` are ActiveCampaign tag ids (the API takes ids, not names).
  * `teste: true` keeps the page out of search engines and marks it as the
- * pilot: its sign-ups carry the "teste" tag and are deleted after the test.
+ * pilot: its sign-ups carry the "teste" tag. They also join the
+ * newsletter, so check who is a real person before deleting any.
  */
 
 export interface Isca {

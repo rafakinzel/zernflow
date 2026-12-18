@@ -191,7 +191,8 @@ Materials live in `lib/materiais/iscas.ts`.
 - The e-mail is never confirmed, so a sign-up must not rewrite an existing
   ActiveCampaign contact (`contato-ac.ts`) nor fill `contacts.email`.
 - A sign-up joins the Newsletter list (id 4), which sends the welcome e-mail
-  and the weekly letter. Somebody who was ever on it is left as they are.
+  and the weekly letter. Somebody who was ever on it, or left any
+  other list, is not added.
 - Numbers are `material_view` and `material_signup` in `analytics_events`. To
   measure taps, count distinct contacts, not rows.
 
