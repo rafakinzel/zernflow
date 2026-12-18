@@ -22,19 +22,27 @@ export interface ProblemaDeLink {
   podeConfirmar: boolean;
 }
 
-const PDF = /^https:\/\/(?:(?:www\.|materiais\.)?thiagoborrelli\.com\/material|[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/iscas)\/([^?#]+)/i;
-const PAGINA = /^https:\/\/materiais\.thiagoborrelli\.com\/([^/?#]+)\/?(?:[?#]|$)/i;
+const PDF = /^https?:\/\/(?:(?:www\.|materiais\.)?thiagoborrelli\.com\/material|[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/iscas)\/([^?#]+)/i;
+const PAGINA = /^https?:\/\/materiais\.thiagoborrelli\.com\/([^/?#]+)\/?(?:[?#]|$)/i;
 
-/** The materials a flow hands out, one key each, whichever address was used. */
+/**
+ * The materials a flow hands out, whichever address was used. A sign-up page
+ * also counts as the PDF it gives, so the two are seen as the same material.
+ */
 export function materiaisDoFlow(nodes: unknown): string[] {
   const achados = new Set<string>();
   const olhar = (valor: unknown) => {
     if (typeof valor === "string") {
-      for (const link of valor.match(/https:\/\/[^\s"'<>)]+/gi) ?? []) {
+      for (const achado of valor.match(/https?:\/\/[^\s"'<>)]+/gi) ?? []) {
+        const link = achado.replace(/[.,;:!]+$/, ""); // end of a sentence, not of the link
         const pdf = PDF.exec(link)?.[1];
         const pagina = PAGINA.exec(link)?.[1];
         if (pdf) achados.add(`pdf:${pdf}`);
-        else if (pagina) achados.add(`pagina:${pagina.toLowerCase()}`);
+        else if (pagina) {
+          achados.add(`pagina:${pagina}`);
+          const doPdf = PDF.exec(acharIsca(pagina)?.pdfUrl ?? "")?.[1];
+          if (doPdf) achados.add(`pdf:${doPdf}`);
+        }
       }
     } else if (Array.isArray(valor)) valor.forEach(olhar);
     else if (valor && typeof valor === "object") Object.values(valor).forEach(olhar);
@@ -61,19 +69,20 @@ export function palavrasDoFlow(nodes: unknown): string[] {
 }
 
 /**
- * The flow that already hands out one of this flow's materials under another
- * word. The same word means a newer version of the same flow, which is fine.
+ * The flow that already hands out one of this flow's materials. Exactly the
+ * same words mean a newer version of the same flow, which is fine; a copy that
+ * got a new word and kept the old one is not.
  */
 export function flowComOMesmoMaterial(flow: FlowParaConferir, outros: FlowParaConferir[]): FlowParaConferir | null {
   const materiais = materiaisDoFlow(flow.nodes);
   if (materiais.length === 0) return null;
-  const palavras = palavrasDoFlow(flow.nodes);
+  const palavras = palavrasDoFlow(flow.nodes).sort().join("|");
   return (
     outros.find(
       (o) =>
         o.id !== flow.id &&
         materiaisDoFlow(o.nodes).some((m) => materiais.includes(m)) &&
-        !palavrasDoFlow(o.nodes).some((p) => palavras.includes(p))
+        (!palavras || palavrasDoFlow(o.nodes).sort().join("|") !== palavras)
     ) ?? null
   );
 }
@@ -103,7 +112,7 @@ export async function conferirMateriais(
   for (const material of materiaisDoFlow(flow.nodes)) {
     if (await naoAbre(material)) {
       return {
-        mensagem: "O flow não foi publicado: o link do material não abre. Confira o endereço no botão da mensagem.",
+        mensagem: "O flow não foi publicado: o link do material não abre. Confira o endereço na mensagem e no botão.",
         podeConfirmar: false,
       };
     }
@@ -112,7 +121,7 @@ export async function conferirMateriais(
   const repetido = flowComOMesmoMaterial(flow, outros);
   if (!repetido) return null;
   return {
-    mensagem: `O flow não foi publicado: o link entrega o mesmo material do flow "${repetido.name}". Se você duplicou aquele flow, falta trocar o link no botão da mensagem.`,
+    mensagem: `O flow não foi publicado: este flow e o "${repetido.name}" entregam o mesmo material. Se um é cópia do outro, falta trocar o link no botão da mensagem. Se for de propósito, confirme dentro do flow, ao clicar em publicar.`,
     podeConfirmar: true,
   };
 }

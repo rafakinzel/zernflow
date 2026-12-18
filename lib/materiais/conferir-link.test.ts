@@ -31,9 +31,10 @@ describe("material links at publish", () => {
       `https://x.supabase.co/storage/v1/object/public/iscas/${PDF}`,
     ];
     for (const e of enderecos) expect(materiaisDoFlow(flow("z", "Z", e).nodes)).toEqual([`pdf:${PDF}`]);
-    expect(materiaisDoFlow(flow("z", "Z", "https://materiais.thiagoborrelli.com/teste?c={{codigo_lead}}").nodes)).toEqual([
-      "pagina:teste",
-    ]);
+    expect(materiaisDoFlow([{ text: `Baixa em ${enderecos[0]}.` }])).toEqual([`pdf:${PDF}`]);
+    // A sign-up page is also the PDF it hands out.
+    const pagina = materiaisDoFlow(flow("z", "Z", "https://materiais.thiagoborrelli.com/teste?c={{codigo_lead}}").nodes);
+    expect(pagina).toEqual(["pagina:teste", "pdf:2026-12/1796455243566-isca-organizar-antes-de-janeiro.pdf"]);
   });
 
   it("refuses a duplicate with a new word and the old link, until confirmed", async () => {
@@ -42,6 +43,12 @@ describe("material links at publish", () => {
     expect(problema?.podeConfirmar).toBe(true);
     expect(problema?.mensagem).toContain("Flow ORGANIZAR");
     expect(await conferirMateriais(copia, [original], true)).toBeNull();
+  });
+
+  it("refuses a copy that kept the old word next to the new one", () => {
+    const copia = flow("b", "NOVA", `https://thiagoborrelli.com/material/${PDF}`);
+    copia.nodes.push({ type: "trigger", data: { keywords: [{ value: "ORGANIZAR", matchType: "exact" }] } } as never);
+    expect(flowComOMesmoMaterial(copia, [original])?.id).toBe("a");
   });
 
   it("lets a new version of the same word, a new link and product pages through", () => {

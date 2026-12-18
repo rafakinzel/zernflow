@@ -194,10 +194,11 @@ Materials live in `lib/materiais/iscas.ts`.
   Newsletter (Rafa, 18/12/2026), and gets the material's own tag. Somebody who
   left that list is not added back.
 - The PDF is served at `/material/<path>` on that host, never redirected, so
-  nobody sees the storage address.
+  nobody sees the storage address. `thiagoborrelli.com/material/<path>`, the
+  link on the buttons, is a Cloudflare redirect rule ("Materiais gratuitos").
 - Publishing a flow checks its material links (`lib/materiais/conferir-link.ts`):
-  a link that does not open is refused, and one already used by a flow with
-  another word needs a confirmation in the builder. Saving a flow that is
+  a link that does not open is refused, and a material already handed out by a
+  flow with other words needs a confirmation in the builder. Saving a flow that is
   already live does not go through this check.
 - Numbers are `material_view` and `material_signup` in `analytics_events`. To
   measure taps, count distinct contacts, not rows.
