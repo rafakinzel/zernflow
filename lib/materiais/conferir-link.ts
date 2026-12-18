@@ -130,17 +130,23 @@ export async function conferirMateriais(
     }
   }
   if (confirmado) return null;
+  // Both at once: one confirmation covers everything, so it must show everything.
+  const avisos: string[] = [];
   const mesmaPalavra = flowNoArComAMesmaPalavra(flow, outros);
   if (mesmaPalavra) {
-    return {
-      mensagem: `O flow não foi publicado: o "${mesmaPalavra.name}" já está no ar com a mesma palavra-chave, e a pessoa pode receber o material errado. Troque a palavra no gatilho ou pause o outro flow. Se for de propósito, confirme dentro do flow, ao clicar em publicar.`,
-      podeConfirmar: true,
-    };
+    avisos.push(
+      `O "${mesmaPalavra.name}" já está no ar com a mesma palavra-chave: troque a palavra no gatilho ou pause o outro flow.`
+    );
   }
   const repetido = flowComOMesmoMaterial(flow, outros);
-  if (!repetido) return null;
+  if (repetido) {
+    avisos.push(
+      `Este flow e o "${repetido.name}" entregam o mesmo material: se um é cópia do outro, falta trocar o link no botão da mensagem.`
+    );
+  }
+  if (avisos.length === 0) return null;
   return {
-    mensagem: `O flow não foi publicado: este flow e o "${repetido.name}" entregam o mesmo material. Se um é cópia do outro, falta trocar o link no botão da mensagem. Se for de propósito, confirme dentro do flow, ao clicar em publicar.`,
+    mensagem: `O flow não foi publicado, porque a pessoa pode receber o material errado. ${avisos.join(" ")} Se for de propósito, confirme dentro do flow, ao clicar em publicar.`,
     podeConfirmar: true,
   };
 }
