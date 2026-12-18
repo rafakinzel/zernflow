@@ -22,12 +22,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: isca.subtitulo,
     robots: isca.teste ? { index: false, follow: false } : undefined,
     referrer: "no-referrer",
+    // Thiago's own icon: without it the tab shows the BorrelliChat one.
+    icons: {
+      icon: [{ url: "/materiais/icone-64.png", sizes: "64x64", type: "image/png" }],
+      apple: "/materiais/icone-180.png",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: isca.titulo,
+      description: isca.subtitulo,
+      images: [`https://materiais.thiagoborrelli.com${isca.paginas[0]}`],
+    },
     openGraph: {
       title: isca.titulo,
       description: isca.subtitulo,
       url: `https://materiais.thiagoborrelli.com/${isca.slug}`,
       siteName: "Thiago Borrelli",
-      images: [{ url: isca.paginas[0] }],
+      images: [{ url: `https://materiais.thiagoborrelli.com${isca.paginas[0]}` }],
     },
   };
 }

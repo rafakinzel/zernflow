@@ -1,4 +1,5 @@
 import {
+  addContactToList,
   findContactIdByEmail,
   getContactDetail,
   syncContact,
@@ -30,4 +31,20 @@ export async function salvarNoActiveCampaign(
   };
   if (Object.keys(falta).length === 0) return existente;
   return syncContact(credentials, { email, ...falta });
+}
+
+/**
+ * Puts the contact on a list, unless they have ever been on it: somebody who
+ * unsubscribed must not be brought back by an e-mail nobody confirmed.
+ * Returns whether the contact was added now.
+ */
+export async function inscreverNaLista(
+  credentials: ActiveCampaignCredentials,
+  contactId: string,
+  listId: string
+): Promise<boolean> {
+  const detalhe = await getContactDetail(credentials, contactId);
+  if (!detalhe || detalhe.lists.some((l) => l.list === listId)) return false;
+  await addContactToList(credentials, { contactId, listId });
+  return true;
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { salvarNoActiveCampaign } from "./contato-ac";
+import { inscreverNaLista, salvarNoActiveCampaign } from "./contato-ac";
 import { criarCodigo, lerCodigo, personalizarBotoes, personalizarLink } from "./codigo";
 import { validarCadastro } from "./validar";
 import { destinoDeMateriais, ehHostDeMateriais } from "./host";
@@ -155,5 +155,34 @@ describe("saving to ActiveCampaign", () => {
     const writes = fakeAC({ id: "7", nome: "Maria" });
     expect(await salvarNoActiveCampaign(cred, pedido)).toBe("7");
     expect(writes).toEqual([{ contact: { email: "ana@exemplo.com", fieldValues: [{ field: "21", value: "@ana" }] } }]);
+  });
+});
+
+describe("joining the newsletter", () => {
+  const cred = { baseUrl: "https://x.api-us1.com", apiKey: "k" };
+  afterEach(() => vi.unstubAllGlobals());
+
+  function fakeAC(contactLists: Array<{ list: string; status: string }>) {
+    const writes: unknown[] = [];
+    vi.stubGlobal("fetch", async (_url: string | URL, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        writes.push(JSON.parse(String(init.body)));
+        return Response.json({});
+      }
+      return Response.json({ contact: { id: "7", email: "ana@exemplo.com" }, contactLists, fieldValues: [] });
+    });
+    return writes;
+  }
+
+  it("adds somebody who was never on the list", async () => {
+    const writes = fakeAC([{ list: "3", status: "1" }]);
+    expect(await inscreverNaLista(cred, "7", "4")).toBe(true);
+    expect(writes).toEqual([{ contactList: { list: 4, contact: 7, status: 1 } }]);
+  });
+
+  it("never brings back somebody who unsubscribed", async () => {
+    const writes = fakeAC([{ list: "4", status: "2" }]);
+    expect(await inscreverNaLista(cred, "7", "4")).toBe(false);
+    expect(writes).toEqual([]);
   });
 });

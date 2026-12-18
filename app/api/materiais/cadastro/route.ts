@@ -1,10 +1,10 @@
 import { createHmac } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
-import { acharIsca, AC_CAMPO_INSTAGRAM } from "@/lib/materiais/iscas";
+import { acharIsca, AC_CAMPO_INSTAGRAM, AC_LISTA_NEWSLETTER } from "@/lib/materiais/iscas";
 import { lerCodigo } from "@/lib/materiais/codigo";
 import { addTagToContact, getWorkspaceCredentials } from "@/lib/activecampaign";
-import { salvarNoActiveCampaign } from "@/lib/materiais/contato-ac";
+import { inscreverNaLista, salvarNoActiveCampaign } from "@/lib/materiais/contato-ac";
 import { validarCadastro } from "@/lib/materiais/validar";
 
 /**
@@ -105,6 +105,12 @@ export async function POST(request: Request) {
     } catch (error) {
       console.error(`[materiais] contact ${acId} saved but tag ${tagId} was not applied:`, error);
     }
+  }
+
+  try {
+    await inscreverNaLista(credentials, acId, AC_LISTA_NEWSLETTER);
+  } catch (error) {
+    console.error(`[materiais] contact ${acId} saved but not added to the newsletter:`, error);
   }
 
   const { error: erroEvento } = await supabase.from("analytics_events").insert({
