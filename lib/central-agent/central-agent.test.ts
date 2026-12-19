@@ -514,6 +514,9 @@ describe("the routes", () => {
     const flows = await import("@/app/api/v1/central/flows/route");
     const flow = await import("@/app/api/v1/central/flows/[flowId]/route");
     const iscas = await import("@/app/api/v1/central/iscas/route");
+    const materiais = await import("@/app/api/v1/central/materiais/route");
+    const material = await import("@/app/api/v1/central/materiais/[slug]/route");
+    const doSlug = { params: Promise.resolve({ slug: "organizar" }) };
     const conversas = await import("@/app/api/v1/central/conversas/route");
     const responder = await import("@/app/api/v1/central/responder/route");
     const leads = await import("@/app/api/v1/central/leads/route");
@@ -528,6 +531,10 @@ describe("the routes", () => {
             body: JSON.stringify({ conversa: "22222222-2222-2222-2222-222222222222", texto: "oi" }),
           }) as any
         ),
+      (h: HeadersInit) =>
+        materiais.POST(new Request("https://b/x", { method: "POST", headers: h, body: new FormData() }) as any),
+      (h: HeadersInit) => material.GET(new Request("https://b/x", { headers: h }) as any, doSlug),
+      (h: HeadersInit) => material.POST(new Request("https://b/x", { method: "POST", headers: h }) as any, doSlug),
       (h: HeadersInit) => leads.GET(new Request("https://b/api/v1/central/leads", { headers: h }) as any),
       (h: HeadersInit) => keywords.GET(new Request("https://b/api/v1/central/keywords", { headers: h }) as any),
       (h: HeadersInit) =>
@@ -699,6 +706,8 @@ describe("what the door can never do", () => {
       "keywords/route.ts GET",
       "leads/route.ts GET",
       "mapa/route.ts GET",
+      "materiais/[slug]/route.ts GET,POST",
+      "materiais/route.ts POST",
       "perguntas-no-fluxo/route.ts GET",
       "reels/route.ts POST,DELETE",
       "responder/route.ts POST",
@@ -708,8 +717,9 @@ describe("what the door can never do", () => {
   it("never updates, upserts, publishes, or switches a trigger on", () => {
     // The one exception (Rafa, 07/12/2026): link-material.ts moves the PDF
     // link of a flow that is not on, and nothing else. Its own test below
-    // pins exactly what it may write.
-    for (const file of sources.filter((f) => !f.endsWith("link-material.ts"))) {
+    // pins exactly what it may write. paginas.ts (Rafa, 19/12/2026) writes
+    // only its own table, pinned below too.
+    for (const file of sources.filter((f) => !f.endsWith("link-material.ts") && !f.endsWith("paginas.ts"))) {
       // Hashing the key is the one `.update(` that is not a row update.
       const src = readFileSync(file, "utf8").replace(/createHash\([^)]*\)\s*\.update\(/g, "");
       const where = relative(ROOT, file);
@@ -722,6 +732,14 @@ describe("what the door can never do", () => {
       expect(src, where).not.toMatch(/\.from\(["'](contacts|conversations|messages|flow_sessions|scheduled_jobs|contact_channels|broadcasts)["']\)/);
       expect(src, where).not.toMatch(/createMessagingProvider|executeFlow/);
     }
+  });
+
+  it("writes the sign-up pages and nothing else from paginas.ts", () => {
+    const src = readFileSync(join(ROOT, "lib", "central-agent", "paginas.ts"), "utf8");
+    const tabelas = [...src.matchAll(/\.from\("(\w+)"\)/g)].map((m) => m[1]);
+    expect([...new Set(tabelas)].sort()).toEqual(["analytics_events", "material_pages"]);
+    expect(src).not.toMatch(/from\("analytics_events"\)\s*\.(insert|update|delete)/);
+    expect(src).not.toMatch(/\.upsert\(|\.rpc\(|\.delete\(|is_active|published|createMessagingProvider|executeFlow/);
   });
 
   it("writes to a flow in one place only: the PDF link of a flow that is not on", () => {

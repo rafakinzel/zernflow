@@ -177,11 +177,20 @@ own replies and not only theirs.
   column or limiting updates to the owner touches the settings, avatar and
   ActiveCampaign screens; do it with those tested.
 
-## Material pages (pilot, Rafa, 18/12/2026)
+## Material pages (Rafa, 18/12/2026)
 
 `materiais.thiagoborrelli.com/<slug>` is this app: `middleware.ts` serves only
 `app/materiais` and its sign-up there, and the root lists nothing on purpose.
-Materials live in `lib/materiais/iscas.ts`.
+Each material is a row of `material_pages` (migration 00038, service role
+only); just the pilot, `teste`, is written in `lib/materiais/iscas.ts`.
+
+- The Central's routines create the page (`lib/central-agent/paginas.ts`,
+  `/api/v1/central/materiais`). It starts as a preview, which opens only with
+  `?previa=<token>`, counts no visit and saves no sign-up. Going live creates
+  the tag `isca-<slug>` in ActiveCampaign. A flow whose button links to a
+  preview is refused at publish.
+- The form says that signing up also means e-mails from Thiago. That line is
+  the consent for writing to the list: do not remove it (Rafa, 19/12/2026).
 
 - A Send Message link button with `?c={{codigo_lead}}` gets the contact's
   signed code, which ties the e-mail to the Instagram @. It works only in

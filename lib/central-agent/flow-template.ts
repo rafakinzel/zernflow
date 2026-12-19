@@ -116,6 +116,14 @@ export function buildCommentToDmFlow(input: CommentToDmInput): CommentToDmFlow {
     throw new InputError("pdfUrl precisa ser um link https.");
   }
 
+  // A sign-up page needs the person's code, and the code is filled in only on buttons.
+  if (/^https:\/\/materiais\.thiagoborrelli\.com\/(?!material\/)/i.test(input.pdfUrl)) {
+    if (!input.pdfUrl.endsWith("?c={{codigo_lead}}")) {
+      throw new InputError("O link da página precisa terminar em ?c={{codigo_lead}}: use o linkDoBotao que a porta devolveu.");
+    }
+    if (!input.botao) throw new InputError("Com o link da página, mande também o botao: o código da pessoa só entra no botão.");
+  }
+
   const keywords = keywordMatches(keyword);
 
   const message = input.message.trim();

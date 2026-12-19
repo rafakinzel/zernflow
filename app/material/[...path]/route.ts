@@ -1,7 +1,8 @@
-import { enderecoDoArquivo } from "@/lib/materiais/arquivo";
+import { ehCaminhoDeImagem, enderecoDoArquivo } from "@/lib/materiais/arquivo";
 
 /**
- * The PDF itself, at materiais.thiagoborrelli.com/material/<yyyy-mm>/<file>.pdf.
+ * The PDF itself, at materiais.thiagoborrelli.com/material/<yyyy-mm>/<file>.pdf,
+ * and the pictures of its pages (.jpg).
  * Served, not redirected, so the address bar keeps Thiago's domain.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ path: string[] }> }) {
@@ -17,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pat
   if (!arquivo.ok || !arquivo.body) return new Response("Not found", { status: 404 });
 
   const headers = new Headers({
-    "Content-Type": "application/pdf",
+    "Content-Type": ehCaminhoDeImagem(caminho) ? "image/jpeg" : "application/pdf",
     "Content-Disposition": `inline; filename="${caminho.split("/")[1].replace(/^\d{10,}-/, "")}"`,
     "Cache-Control": "public, max-age=3600, s-maxage=86400",
     "X-Content-Type-Options": "nosniff",

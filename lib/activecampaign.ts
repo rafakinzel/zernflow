@@ -221,6 +221,16 @@ export async function listTags(
   return tags;
 }
 
+/** Creates a contact tag and returns its id. */
+export async function createTag(credentials: ActiveCampaignCredentials, name: string): Promise<string> {
+  const data = await request<{ tag?: { id?: string } }>(credentials, "tags", {
+    method: "POST",
+    body: { tag: { tag: name, tagType: "contact", description: "" } },
+  });
+  if (!data.tag?.id) throw new ActiveCampaignError("ActiveCampaign did not return the new tag.");
+  return String(data.tag.id);
+}
+
 /**
  * Applies an existing tag to a contact.
  *

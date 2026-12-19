@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { listarIscas } from "@/lib/materiais/iscas";
 import { conferirMateriais } from "@/lib/materiais/conferir-link";
 import { BUILDER_TRIGGER_TYPES, buildDesiredTriggers } from "@/lib/flow-triggers";
 
@@ -51,7 +52,23 @@ export async function POST(
   if (outrosError) {
     return NextResponse.json({ error: outrosError.message }, { status: 500 });
   }
-  const problema = await conferirMateriais(flow, outros ?? [], body?.materialRepetidoConfirmado === true);
+  // Only the server reads the pages (00038); membership was checked above.
+  const paginas = await listarIscas(await createServiceClient(), membership.workspace_id).catch((e) => {
+    console.error("[publish] material pages not read:", e);
+    return null;
+  });
+  if (!paginas) {
+    return NextResponse.json(
+      { error: "Não deu para conferir o link do material agora. Tente publicar de novo em instantes." },
+      { status: 503 }
+    );
+  }
+  const problema = await conferirMateriais(
+    flow,
+    outros ?? [],
+    body?.materialRepetidoConfirmado === true,
+    paginas
+  );
   if (problema) {
     return NextResponse.json(
       { error: problema.mensagem, materialComProblema: true, podeConfirmar: problema.podeConfirmar },

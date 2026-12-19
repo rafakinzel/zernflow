@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Sora } from "next/font/google";
-import { acharIsca } from "@/lib/materiais/iscas";
+import { acharIsca, podeAbrir } from "@/lib/materiais/iscas";
 import { lerCodigo } from "@/lib/materiais/codigo";
 import { createServiceClient } from "@/lib/supabase/server";
 import { FormularioMaterial } from "./formulario";
@@ -10,17 +10,17 @@ const sora = Sora({ subsets: ["latin"], weight: ["600", "700"], variable: "--fon
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ c?: string }>;
+  searchParams: Promise<{ c?: string; previa?: string }>;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const isca = acharIsca(slug);
-  if (!isca) return {};
+  const isca = await acharIsca(await createServiceClient(), slug);
+  if (!isca || !podeAbrir(isca, (await searchParams).previa)) return {};
   return {
     title: { absolute: `${isca.titulo} · Thiago Borrelli` },
     description: isca.subtitulo,
-    robots: isca.teste ? { index: false, follow: false } : undefined,
+    robots: isca.teste || isca.previa ? { index: false, follow: false } : undefined,
     referrer: "no-referrer",
     // Thiago's own icon: without it the tab shows the BorrelliChat one.
     icons: {
@@ -45,24 +45,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PaginaMaterial({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { c } = await searchParams;
-  const isca = acharIsca(slug);
-  if (!isca) notFound();
+  const { c, previa } = await searchParams;
+  const supabase = await createServiceClient();
+  const isca = await acharIsca(supabase, slug);
+  if (!isca || !podeAbrir(isca, previa)) notFound();
 
   // Count the visit: "tapped the button" is the step between "got the direct"
   // and "signed up". Only a valid code ties it to a contact.
-  const contactId = lerCodigo(c ?? null);
-  try {
-    const supabase = await createServiceClient();
-    const { error } = await supabase.from("analytics_events").insert({
-      workspace_id: isca.workspaceId,
-      contact_id: contactId,
-      event_type: "material_view",
-      metadata: { slug: isca.slug, com_codigo: Boolean(contactId) },
-    });
-    if (error) console.error("[materiais] view not recorded:", error);
-  } catch (error) {
-    console.error("[materiais] view not recorded:", error);
+  // A look at the preview is not a visit.
+  const contactId = isca.previa ? null : lerCodigo(c ?? null);
+  if (!isca.previa) {
+    try {
+      const { error } = await supabase.from("analytics_events").insert({
+        workspace_id: isca.workspaceId,
+        contact_id: contactId,
+        event_type: "material_view",
+        metadata: { slug: isca.slug, com_codigo: Boolean(contactId) },
+      });
+      if (error) console.error("[materiais] view not recorded:", error);
+    } catch (error) {
+      console.error("[materiais] view not recorded:", error);
+    }
   }
 
   return (
@@ -70,6 +73,7 @@ export default async function PaginaMaterial({ params, searchParams }: Props) {
       <FormularioMaterial
         slug={isca.slug}
         codigo={contactId ? c! : null}
+        previa={isca.previa ?? null}
         titulo={isca.titulo}
         subtitulo={isca.subtitulo}
         itens={isca.itens}
