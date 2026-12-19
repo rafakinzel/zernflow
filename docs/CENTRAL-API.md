@@ -168,7 +168,7 @@ Campos:
 |---|---|---|
 | `keyword` | sim | a palavra do comentário, com ou sem `#` |
 | `message` | sim | texto do direct; `{{link}}` marca onde entra o link do PDF (sem isso, o link vai no fim) |
-| `pdfUrl` | sim | link `https` do PDF (normalmente o `publicUrl` da rota 3) |
+| `pdfUrl` | sim | link `https` do botão: na isca, o `linkDoBotao` da rota 3a, inteiro; na palavra de oferta, a página do produto |
 | `name` | não | nome do flow; padrão `Central TB · <palavra>` |
 | `commentReplies` | não | respostas públicas embaixo do comentário, uma sorteada por vez |
 | `botao` | não, mas use sempre | texto do botão que leva ao link, até 20 caracteres ("Quero o guia"). Com ele, a mensagem não leva `{{link}}` nem link nenhum: o link vai só no botão (Rafa, 24/11/2026) |
@@ -248,13 +248,13 @@ curl -s -X PUT "<uploadUrl>" \
 ```
 
 Resposta `201` nos dois casos: `{ "path", "publicUrl", "storageUrl" }` (mais
-`uploadUrl` no segundo). O `publicUrl` é o que vai em `pdfUrl` na rota 2: é
-`https://thiagoborrelli.com/material/<path>`, o domínio do Thiago, que o lead
-vê no botão (Rafa, 07/12/2026). Uma regra de redirecionamento na Cloudflare
+`uploadUrl` no segundo). O `path` vai em `pdfPath` na rota 3a, que cria a
+página da isca. O `publicUrl` é `https://thiagoborrelli.com/material/<path>`,
+o domínio do Thiago (Rafa, 07/12/2026). Uma regra de redirecionamento na Cloudflare
 ("Materiais gratuitos") leva esse endereço ao arquivo no bucket. O
 `storageUrl` é o endereço direto no Supabase, só para conferência: nunca vai
 para o botão. Bucket `iscas`,
-público, só PDF, até 50 MB. Cada envio ganha nome próprio; nada é
+público, PDF por esta rota (as imagens da página entram pela 3a), até 50 MB. Cada envio ganha nome próprio; nada é
 sobrescrito.
 
 ## 3a. Página com cadastro do material (Rafa, 19/12/2026)
@@ -265,15 +265,17 @@ PDF, até ~4 MB no total.
 
 ```bash
 curl -s -X POST "$BASE/api/v1/central/materiais" \
-  -F "slug=organizar" \
-  -F "titulo=4 coisas para organizar o seu dinheiro antes de janeiro" \
-  -F "subtitulo=Um checklist com espaço pra você colocar as suas contas." \
-  -F "item=Quanto custa o seu mês" -F "item=..." -F "item=..." \
-  -F "pdfPath=<path da rota 3>" \
+  --form-string 'slug=organizar' \
+  --form-string 'titulo=4 coisas para organizar o seu dinheiro antes de janeiro' \
+  --form-string 'subtitulo=Um checklist com espaço pra você colocar as suas contas.' \
+  --form-string 'item=Quanto custa o seu mês' --form-string 'item=...' --form-string 'item=...' \
+  --form-string 'pdfPath=<path da rota 3>' \
   -F "pagina=@pag-1.jpg;type=image/jpeg" -F "pagina=@pag-2.jpg;type=image/jpeg"
 # → { "slug", "estado": "previa", "previa": "https://materiais…/organizar?previa=…", "linkDoBotao": "https://materiais…/organizar?c={{codigo_lead}}" }
 ```
 
+- Texto sempre com `--form-string` e aspas simples: com `-F`, o curl corta o
+  texto num `;`, e com aspas duplas o shell engole `$2,600`.
 - `slug`: o endereço que a pessoa lê, minúsculo, sem acento e sem "isca".
   `titulo` até 90 caracteres, `subtitulo` até 260, de 3 a 5 `item` de até 140.
 - A prévia só abre com o link `previa`; não conta visita nem salva cadastro.
@@ -288,7 +290,7 @@ curl -s -X POST "$BASE/api/v1/central/materiais" \
 - Estado e números: `GET /api/v1/central/materiais/<slug>` (`estado`,
   `visitas`, `cadastros`).
 - Página no ar recusa mudança (`409`). Correção que a Rafa pediu: a mesma
-  chamada com `-F "corrigirNoAr=true"`.
+  chamada com `--form-string 'corrigirNoAr=true'`.
 
 ## 3b. Subir o Reels pronto (para a Metricool agendar)
 
