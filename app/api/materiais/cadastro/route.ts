@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
-import { acharIsca, AC_CAMPO_INSTAGRAM, AC_LISTA_MATERIAIS } from "@/lib/materiais/iscas";
+import { acharIsca, podeAbrir, AC_CAMPO_INSTAGRAM, AC_LISTA_MATERIAIS, type Isca } from "@/lib/materiais/iscas";
 import { lerCodigo } from "@/lib/materiais/codigo";
 import { addTagToContact, getWorkspaceCredentials } from "@/lib/activecampaign";
 import { inscreverNaLista, salvarNoActiveCampaign } from "@/lib/materiais/contato-ac";
@@ -25,8 +25,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Pedido inválido." }, { status: 400 });
   }
 
-  const isca = acharIsca(String(body.slug ?? ""));
-  if (!isca) return NextResponse.json({ error: "Material não encontrado." }, { status: 404 });
+  const supabase = await createServiceClient();
+  let isca: Isca | null;
+  try {
+    isca = await acharIsca(supabase, String(body.slug ?? ""));
+  } catch (error) {
+    console.error("[materiais] page not read:", error);
+    return NextResponse.json({ error: "Não deu para salvar agora. Tenta de novo em instantes." }, { status: 503 });
+  }
+  if (!isca || !podeAbrir(isca, body.previa)) {
+    return NextResponse.json({ error: "Material não encontrado." }, { status: 404 });
+  }
 
   const resultado = validarCadastro(body);
   if (resultado.robo) {
@@ -36,7 +45,8 @@ export async function POST(request: Request) {
   if (!resultado.ok) return NextResponse.json({ error: resultado.erro }, { status: 400 });
   const { nome, email } = resultado;
 
-  const supabase = await createServiceClient();
+  // Rafa and Thiago trying the form before approving it: nothing is saved.
+  if (isca.previa) return NextResponse.json({ ok: true, pdfUrl: isca.pdfUrl });
 
   const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
   // Keyed, so the stored value cannot be turned back into an address by trying them all.

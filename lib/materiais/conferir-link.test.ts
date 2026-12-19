@@ -12,6 +12,13 @@ const flow = (id: string, palavra: string, url: string) => ({
     { type: "sendMessage", data: { messages: [{ text: "oi", buttons: [{ type: "url", title: "Baixar", url }] }] } },
   ],
 });
+const PAGINAS = [
+  {
+    slug: "teste",
+    pdfUrl: "https://materiais.thiagoborrelli.com/material/2026-12/1796455243566-isca-organizar-antes-de-janeiro.pdf",
+  },
+  { slug: "nova", pdfUrl: "https://materiais.thiagoborrelli.com/material/2026-12/9-nova.pdf", previa: "abc" },
+];
 const original = flow("a", "ORGANIZAR", `https://thiagoborrelli.com/material/${PDF}`);
 
 beforeEach(() => {
@@ -33,7 +40,7 @@ describe("material links at publish", () => {
     for (const e of enderecos) expect(materiaisDoFlow(flow("z", "Z", e).nodes)).toEqual([`pdf:${PDF}`]);
     expect(materiaisDoFlow([{ text: `Baixa em ${enderecos[0]}.` }])).toEqual([`pdf:${PDF}`]);
     // A sign-up page is also the PDF it hands out.
-    const pagina = materiaisDoFlow(flow("z", "Z", "https://materiais.thiagoborrelli.com/teste?c={{codigo_lead}}").nodes);
+    const pagina = materiaisDoFlow(flow("z", "Z", "https://materiais.thiagoborrelli.com/teste?c={{codigo_lead}}").nodes, PAGINAS);
     expect(pagina).toEqual(["pagina:teste", "pdf:2026-12/1796455243566-isca-organizar-antes-de-janeiro.pdf"]);
   });
 
@@ -65,6 +72,13 @@ describe("material links at publish", () => {
     const problema = await conferirMateriais(copia, [{ ...original, status: "published" }], false);
     expect(problema?.mensagem).toContain("mesma palavra-chave");
     expect(problema?.mensagem).toContain("mesmo material");
+  });
+
+  it("refuses a page that does not exist or is still a preview", async () => {
+    const para = (slug: string) => flow("b", "NOVA", `https://materiais.thiagoborrelli.com/${slug}?c={{codigo_lead}}`);
+    expect((await conferirMateriais(para("nova"), [], true, PAGINAS))?.mensagem).toContain("ainda está em prévia");
+    expect((await conferirMateriais(para("sumiu"), [], true, PAGINAS))?.mensagem).toContain("não abre");
+    expect(await conferirMateriais(para("teste"), [], false, PAGINAS)).toBeNull();
   });
 
   it("lets a new version of the same word, a new link and product pages through", () => {

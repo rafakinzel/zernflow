@@ -1104,6 +1104,47 @@ export interface Database {
         Update: Record<string, never>;
         Relationships: [];
       };
+      material_pages: {
+        Row: {
+          slug: string;
+          workspace_id: string;
+          titulo: string;
+          subtitulo: string;
+          itens: string[];
+          pdf_path: string;
+          paginas: string[];
+          ac_tag_id: string | null;
+          status: "previa" | "no_ar";
+          previa_token: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          slug: string;
+          workspace_id: string;
+          titulo: string;
+          subtitulo: string;
+          itens: string[];
+          pdf_path: string;
+          paginas: string[];
+          ac_tag_id?: string | null;
+          status?: "previa" | "no_ar";
+          previa_token: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          titulo?: string;
+          subtitulo?: string;
+          itens?: string[];
+          pdf_path?: string;
+          paginas?: string[];
+          ac_tag_id?: string | null;
+          status?: "previa" | "no_ar";
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       sales_short_links: {
         Row: {
           code: string;

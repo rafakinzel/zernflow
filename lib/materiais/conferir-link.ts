@@ -1,4 +1,4 @@
-import { acharIsca } from "./iscas";
+import type { Isca } from "./iscas";
 import { ehCaminhoDeMaterial, enderecoDoArquivo } from "./arquivo";
 
 /**
@@ -23,6 +23,9 @@ export interface ProblemaDeLink {
   podeConfirmar: boolean;
 }
 
+/** What the check needs to know about a sign-up page. */
+export type PaginaConhecida = Pick<Isca, "slug" | "pdfUrl" | "previa">;
+
 const PDF = /^https?:\/\/(?:(?:www\.|materiais\.)?thiagoborrelli\.com\/material|[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/iscas)\/([^?#]+)/i;
 const PAGINA = /^https?:\/\/materiais\.thiagoborrelli\.com\/([^/?#]+)\/?(?:[?#]|$)/i;
 
@@ -30,7 +33,7 @@ const PAGINA = /^https?:\/\/materiais\.thiagoborrelli\.com\/([^/?#]+)\/?(?:[?#]|
  * The materials a flow hands out, whichever address was used. A sign-up page
  * also counts as the PDF it gives, so the two are seen as the same material.
  */
-export function materiaisDoFlow(nodes: unknown): string[] {
+export function materiaisDoFlow(nodes: unknown, paginas: PaginaConhecida[] = []): string[] {
   const achados = new Set<string>();
   const olhar = (valor: unknown) => {
     if (typeof valor === "string") {
@@ -41,7 +44,7 @@ export function materiaisDoFlow(nodes: unknown): string[] {
         if (pdf) achados.add(`pdf:${pdf}`);
         else if (pagina) {
           achados.add(`pagina:${pagina}`);
-          const doPdf = PDF.exec(acharIsca(pagina)?.pdfUrl ?? "")?.[1];
+          const doPdf = PDF.exec(paginas.find((p) => p.slug === pagina)?.pdfUrl ?? "")?.[1];
           if (doPdf) achados.add(`pdf:${doPdf}`);
         }
       }
@@ -74,15 +77,19 @@ export function palavrasDoFlow(nodes: unknown): string[] {
  * same words mean a newer version of the same flow, which is fine; a copy that
  * got a new word and kept the old one is not.
  */
-export function flowComOMesmoMaterial(flow: FlowParaConferir, outros: FlowParaConferir[]): FlowParaConferir | null {
-  const materiais = materiaisDoFlow(flow.nodes);
+export function flowComOMesmoMaterial(
+  flow: FlowParaConferir,
+  outros: FlowParaConferir[],
+  paginas: PaginaConhecida[] = []
+): FlowParaConferir | null {
+  const materiais = materiaisDoFlow(flow.nodes, paginas);
   if (materiais.length === 0) return null;
   const palavras = palavrasDoFlow(flow.nodes).sort().join("|");
   return (
     outros.find(
       (o) =>
         o.id !== flow.id &&
-        materiaisDoFlow(o.nodes).some((m) => materiais.includes(m)) &&
+        materiaisDoFlow(o.nodes, paginas).some((m) => materiais.includes(m)) &&
         (!palavras || palavrasDoFlow(o.nodes).sort().join("|") !== palavras)
     ) ?? null
   );
@@ -99,8 +106,8 @@ export function flowNoArComAMesmaPalavra(flow: FlowParaConferir, outros: FlowPar
   );
 }
 
-async function naoAbre(material: string): Promise<boolean> {
-  if (material.startsWith("pagina:")) return !acharIsca(material.slice("pagina:".length));
+async function naoAbre(material: string, paginas: PaginaConhecida[]): Promise<boolean> {
+  if (material.startsWith("pagina:")) return !paginas.some((p) => `pagina:${p.slug}` === material);
   const caminho = material.slice("pdf:".length);
   if (!ehCaminhoDeMaterial(caminho)) return true;
   const endereco = enderecoDoArquivo(caminho);
@@ -119,10 +126,18 @@ async function naoAbre(material: string): Promise<boolean> {
 export async function conferirMateriais(
   flow: FlowParaConferir,
   outros: FlowParaConferir[],
-  confirmado: boolean
+  confirmado: boolean,
+  paginas: PaginaConhecida[] = []
 ): Promise<ProblemaDeLink | null> {
-  for (const material of materiaisDoFlow(flow.nodes)) {
-    if (await naoAbre(material)) {
+  for (const material of materiaisDoFlow(flow.nodes, paginas)) {
+    if (paginas.some((p) => p.previa && `pagina:${p.slug}` === material)) {
+      return {
+        mensagem:
+          "O flow não foi publicado: a página do material ainda está em prévia e não abre para o público. Aprove o post na Central e avise a Duda, que coloca a página no ar.",
+        podeConfirmar: false,
+      };
+    }
+    if (await naoAbre(material, paginas)) {
       return {
         mensagem: "O flow não foi publicado: o link do material não abre. Confira o endereço na mensagem e no botão.",
         podeConfirmar: false,
@@ -138,7 +153,7 @@ export async function conferirMateriais(
       `O "${mesmaPalavra.name}" já está no ar com a mesma palavra-chave: troque a palavra no gatilho ou pause o outro flow.`
     );
   }
-  const repetido = flowComOMesmoMaterial(flow, outros);
+  const repetido = flowComOMesmoMaterial(flow, outros, paginas);
   if (repetido) {
     avisos.push(
       `Este flow e o "${repetido.name}" entregam o mesmo material: se um é cópia do outro, falta trocar o link no botão da mensagem.`

@@ -257,6 +257,39 @@ para o botão. Bucket `iscas`,
 público, só PDF, até 50 MB. Cada envio ganha nome próprio; nada é
 sobrescrito.
 
+## 3a. Página com cadastro do material (Rafa, 19/12/2026)
+
+Toda isca nova sai em uma página que pede nome e e-mail. O PDF sobe antes
+(rota 3). As imagens são as mesmas do card de Aprovações, em JPEG, na ordem do
+PDF, até ~4 MB no total.
+
+```bash
+curl -s -X POST "$BASE/api/v1/central/materiais" \
+  -F "slug=organizar" \
+  -F "titulo=4 coisas para organizar o seu dinheiro antes de janeiro" \
+  -F "subtitulo=Um checklist com espaço pra você colocar as suas contas." \
+  -F "item=Quanto custa o seu mês" -F "item=..." -F "item=..." \
+  -F "pdfPath=<path da rota 3>" \
+  -F "pagina=@pag-1.jpg;type=image/jpeg" -F "pagina=@pag-2.jpg;type=image/jpeg"
+# → { "slug", "estado": "previa", "previa": "https://materiais…/organizar?previa=…", "linkDoBotao": "https://materiais…/organizar?c={{codigo_lead}}" }
+```
+
+- `slug`: o endereço que a pessoa lê, minúsculo, sem acento e sem "isca".
+  `titulo` até 90 caracteres, `subtitulo` até 260, de 3 a 5 `item` de até 140.
+- A prévia só abre com o link `previa`; não conta visita nem salva cadastro.
+  Ajuste: repita a chamada com o mesmo `slug`; o link da prévia não muda.
+- **Pôr no ar, só depois de a Rafa e o Thiago aprovarem o post:**
+  `POST /api/v1/central/materiais/<slug>`, sem corpo. Cria a etiqueta
+  `isca-<slug>` no ActiveCampaign e responde `estado: "no_ar"`. Se falhar, a
+  página continua em prévia.
+- O flow (rota 2) leva o `linkDoBotao` em `pdfUrl`, inteiro, com `botao`
+  obrigatório. A Rafa não consegue publicar o flow enquanto a página está em
+  prévia.
+- Estado e números: `GET /api/v1/central/materiais/<slug>` (`estado`,
+  `visitas`, `cadastros`).
+- Página no ar recusa mudança (`409`). Correção que a Rafa pediu: a mesma
+  chamada com `-F "corrigirNoAr=true"`.
+
 ## 3b. Subir o Reels pronto (para a Metricool agendar)
 
 A Metricool só agenda Reels com o vídeo num link público. Depois que a Rafa e

@@ -6,6 +6,8 @@ import { linkSemDesvio } from "@/lib/materiais/arquivo";
 type Props = {
   slug: string;
   codigo: string | null;
+  /** The preview token: nothing is saved while the page waits for approval. */
+  previa: string | null;
   titulo: string;
   subtitulo: string;
   itens: string[];
@@ -14,13 +16,14 @@ type Props = {
 
 const AZUL = "#003B5C";
 
-export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, paginas }: Props) {
+export function FormularioMaterial({ slug, codigo, previa, titulo, subtitulo, itens, paginas }: Props) {
   const chave = `material:${slug}`;
   const [liberado, setLiberado] = useState<string | null>(null);
   // Somebody who already signed up on this device sees the material again.
   const salvo = useSyncExternalStore(
     () => () => {},
     () => {
+      if (previa) return null; // the preview always starts at the form
       try {
         return window.localStorage.getItem(chave);
       } catch {
@@ -34,6 +37,7 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
   const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
+    if (previa) return; // the address is what opens the preview
     // The code is for this person only: take it off the address bar so a
     // shared link does not carry their @ to somebody else's sign-up.
     // Kept for this tab, so a reload before signing up does not lose it.
@@ -45,7 +49,7 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
     if (window.location.search) {
       window.history.replaceState(null, "", window.location.pathname);
     }
-  }, [chave, codigo]);
+  }, [chave, codigo, previa]);
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -63,6 +67,7 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
         body: JSON.stringify({
           slug,
           c,
+          previa,
           nome: dados.get("nome"),
           email: dados.get("email"),
           campo_b7: dados.get("campo_b7"),
@@ -74,7 +79,7 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
         return;
       }
       try {
-        window.localStorage.setItem(chave, json.pdfUrl);
+        if (!previa) window.localStorage.setItem(chave, json.pdfUrl);
       } catch {}
       setLiberado(json.pdfUrl);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -87,6 +92,11 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
 
   return (
     <main>
+      {previa && (
+        <p className="bg-[#FFF4D6] px-5 py-3 text-center text-sm font-medium text-[#5C4400]">
+          Prévia para aprovação: a página ainda não está no ar e nenhum cadastro é salvo.
+        </p>
+      )}
       <header style={{ background: AZUL }} className="text-white">
         <div className="mx-auto max-w-5xl px-5 pb-14 pt-8 md:pb-20 md:pt-10">
           <p className="text-sm font-semibold tracking-wide text-white/80">Thiago Borrelli</p>
@@ -113,7 +123,7 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
                     O seu material está aqui
                   </h2>
                   <p className="mt-2 text-[15px] leading-relaxed text-[#56656F]">
-                    Baixa o PDF e preenche com os seus números. Ele abre no celular e no computador.
+                    O PDF abre no celular e no computador.
                   </p>
                   <a
                     href={pdfUrl}
@@ -128,7 +138,7 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
               ) : (
                 <form onSubmit={enviar} noValidate>
                   <h2 className="text-xl font-bold" style={{ fontFamily: "var(--font-sora), sans-serif" }}>
-                    Baixa o checklist aqui
+                    Baixa o material aqui
                   </h2>
                   <p className="mt-1.5 text-[15px] text-[#56656F]">Coloca o seu nome e o seu e-mail, e o PDF abre aqui nesta página.</p>
 
@@ -181,6 +191,8 @@ export function FormularioMaterial({ slug, codigo, titulo, subtitulo, itens, pag
                   </button>
 
                   <p className="mt-3 text-xs leading-relaxed text-[#56656F]">
+                    Ao baixar, você também recebe e-mails do Thiago sobre dinheiro e investimentos na Austrália. Dá pra
+                    sair quando quiser.{" "}
                     <a
                       href="https://thiagoborrelli.com/politica-de-privacidade/"
                       target="_blank"
