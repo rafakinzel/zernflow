@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { listarIscas } from "@/lib/materiais/iscas";
-import { conferirMateriais } from "@/lib/materiais/conferir-link";
+import { conferirMateriais, materiaisDoFlow } from "@/lib/materiais/conferir-link";
 import { BUILDER_TRIGGER_TYPES, buildDesiredTriggers } from "@/lib/flow-triggers";
 
 export async function POST(
@@ -57,7 +57,8 @@ export async function POST(
     console.error("[publish] material pages not read:", e);
     return null;
   });
-  if (!paginas) {
+  // Only a flow that links to a page needs them: the others publish anyway.
+  if (!paginas && materiaisDoFlow(flow.nodes).some((m) => m.startsWith("pagina:"))) {
     return NextResponse.json(
       { error: "Não deu para conferir o link do material agora. Tente publicar de novo em instantes." },
       { status: 503 }
@@ -67,7 +68,7 @@ export async function POST(
     flow,
     outros ?? [],
     body?.materialRepetidoConfirmado === true,
-    paginas
+    paginas ?? []
   );
   if (problema) {
     return NextResponse.json(
