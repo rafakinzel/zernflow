@@ -203,10 +203,6 @@ only). The pilot page, `teste`, was removed on 20/12/2026.
 - The form says that signing up also means e-mails from Thiago. That line is
   the consent for writing to the list: do not remove it (Rafa, 19/12/2026).
 
-- `/agenda/<evento>` on the same address is the "Adicionar na agenda" page of a
-  launch event (`lib/agenda/evento.ts`, one entry per event: add the new one at
-  each launch). A plain Google Calendar link asks for a login inside Instagram.
-
 - A Send Message link button with `?c={{codigo_lead}}` gets the contact's
   signed code, which ties the e-mail to the Instagram @. It works only in
   those buttons: in a carousel, in plain text or in a broadcast it goes out raw.

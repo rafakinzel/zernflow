@@ -61,11 +61,15 @@ export interface ConviteInput {
   botao: string;
   /** Sent in place of the invitation to whoever is already signed up to this event. */
   jaInscrito: string;
-  /** Link that adds the event to a calendar, carried by a button on `jaInscrito`. */
-  agendaUrl?: string;
+  /**
+   * The event's VIP group, carried by a button on `jaInscrito`. It replaced a
+   * calendar link (Rafa, 21/12/2026): Instagram's browser on the iPhone opens
+   * neither the Google login nor the phone's own calendar.
+   */
+  grupoUrl?: string;
 }
 
-const BOTAO_AGENDA = "Adicionar na agenda";
+const BOTAO_GRUPO = "Entrar no grupo VIP";
 
 /** Time to open the material before the invitation lands on top of it. */
 export const ESPERA_CONVITE_MINUTOS = 2;
@@ -217,10 +221,13 @@ export function buildCommentToDmFlow(
       message: textoDoConvite(input.convite.message, "message", MAX_DM_LENGTH),
       botao: textoDoConvite(input.convite.botao, "botao", MAX_BUTTON_TITLE),
       jaInscrito: textoDoConvite(input.convite.jaInscrito, "jaInscrito", MAX_DM_LENGTH),
-      ...(input.convite.agendaUrl ? { agendaUrl: input.convite.agendaUrl } : {}),
+      ...(input.convite.grupoUrl ? { grupoUrl: input.convite.grupoUrl } : {}),
     };
-    if (convite.agendaUrl && !isHttpsUrl(convite.agendaUrl)) {
-      throw new InputError("convite.agendaUrl precisa ser um link https.");
+    if ((input.convite as { agendaUrl?: unknown }).agendaUrl) {
+      throw new InputError("convite.agendaUrl saiu: mande o link do grupo VIP em convite.grupoUrl.");
+    }
+    if (convite.grupoUrl && !isHttpsUrl(convite.grupoUrl)) {
+      throw new InputError("convite.grupoUrl precisa ser um link https.");
     }
     if (!destinoId) throw new InputError("O convite precisa do flow do evento no ar.");
   }
@@ -341,8 +348,8 @@ export function buildCommentToDmFlow(
             messages: [
               {
                 text: convite.jaInscrito,
-                ...(convite.agendaUrl
-                  ? { buttons: [{ type: "url", title: BOTAO_AGENDA, url: convite.agendaUrl }] }
+                ...(convite.grupoUrl
+                  ? { buttons: [{ type: "url", title: BOTAO_GRUPO, url: convite.grupoUrl }] }
                   : {}),
               },
             ],

@@ -33,7 +33,7 @@ const input = {
     message: "Quero te fazer um convite. Quer participar?",
     botao: "Quero participar",
     jaInscrito: "A gente se vê na imersão, hein?",
-    agendaUrl: "https://calendar.google.com/calendar/render?action=TEMPLATE",
+    grupoUrl: "https://chat.whatsapp.com/abc",
   },
 };
 const EVENTO = "22222222-2222-2222-2222-222222222222";
