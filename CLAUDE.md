@@ -95,8 +95,9 @@ reply button, never with the link (`convite` in
 
 The condition field `event_signup:<list id>` asks whether the e-mail the person
 left is on that launch's list, from `sales_signups`; one list is one launch.
-Only `CAPTURE_LIST_ID` is recorded there, so change it for each new launch or
-nobody is recognised. The read lives in the engine, never in the Central's door.
+Only `CURRENT_LAUNCH_LIST_ID` (`lib/current-launch.ts`) is recorded there, so
+change it for each new launch or nobody is recognised. Rows are never removed:
+someone who leaves the list still counts as signed up. The read lives in the engine, never in the Central's door.
 
 ## The keyword always starts over
 
@@ -248,7 +249,9 @@ the `Central de Vendas` folder next to this repository's folder.
   it must never touch a sales table; `lib/sales/central-door.test.ts` fails if
   it does. That test covers only those two folders; any other route that uses
   the service key must keep the same rule by hand. The exceptions on purpose
-  are the Captação routes (below), which write sales tables and nothing else.
+  are the Captação routes (below), which write sales tables and nothing else,
+  and the flow engine's `event_signup` condition, which only asks `sales_signups`
+  yes or no and hands no data out.
 - Rules for the steps to come: webhooks that write sales (Stripe, Hotmart)
   must verify the sender's signature before writing anything (the one
   exception is ActiveCampaign's unsigned notice, see Captação L24), and the Stripe

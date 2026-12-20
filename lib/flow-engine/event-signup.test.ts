@@ -124,8 +124,9 @@ describe("a material that invites to the event", () => {
     expect(jaInscrita.asked("sales_signups", "list_id,26")).toBe(true);
     expect(jaInscrita.asked("sales_signups", "email,ana@exemplo.com")).toBe(true);
 
-    // 3c. Left an e-mail but is not on this list (an older event, say), or the
-    // read fails: invited like anyone else.
+    // 3c. Left an e-mail but the read for this list finds nothing, or fails:
+    // invited like anyone else. (The fake does not filter rows; 3b checks that
+    // the read names this list, which is what leaves other launches out.)
     for (const fake of [
       base({ contacts: contato }),
       base({ contacts: contato }, { sales_signups: { code: "X", message: "down" } }),

@@ -120,11 +120,10 @@ describe("creating it through the door", () => {
     expect(mapa.ligacoes).toContainEqual({ de: "novo", para: EVENTO, como: "vai_para_flow" });
   });
 
-  it("says so when the event's flow signs people up to no list", async () => {
-    const db = comId(evento(true, ""));
-    const criado = await createDraftFlow(db.client as unknown as Db, "ws", input);
-    expect(criado.convite?.reconheceInscritos).toBe(false);
-    expect(JSON.stringify((db.on("flows", "insert")[0].payload as any).nodes)).not.toContain("event_signup");
+  it.each(["", "30"])("refuses an event that signs up to another list (%j), and writes nothing", async (lista) => {
+    const db = comId(evento(true, lista));
+    await expect(createDraftFlow(db.client as unknown as Db, "ws", input)).rejects.toThrow(/lista do lançamento atual/);
+    expect(db.on("flows", "insert")).toHaveLength(0);
   });
 
   it("refuses while the event's flow is off, and writes nothing", async () => {

@@ -11,6 +11,7 @@ import {
   type ConviteInput,
 } from "./flow-template";
 import { checarPalavra, type Conflito } from "./mapa";
+import { CURRENT_LAUNCH_LIST_ID } from "@/lib/current-launch";
 
 /**
  * Everything the Central TB's routines can do to the database.
@@ -249,15 +250,21 @@ export interface CreatedDraft {
 }
 
 /**
- * The ActiveCampaign list the event's flow signs people up to, read from that
- * flow: "already signed up" then means this event and no other. Undefined
- * when it signs up to none.
+ * The list the event's flow signs people up to, so "already signed up" means
+ * this event and no other. Throws before anything is written when the flow
+ * can't be read or signs up to a list whose signups are not recorded here:
+ * nobody would be recognised, and the material's word would be taken.
  */
-async function listaDoEvento(db: Db, workspaceId: string, flowId: string): Promise<string | undefined> {
-  const { data } = await db.from("flows").select("nodes").eq("workspace_id", workspaceId).eq("id", flowId).maybeSingle();
+async function listaDoEvento(db: Db, workspaceId: string, flowId: string): Promise<string> {
+  const { data, error } = await db.from("flows").select("nodes").eq("workspace_id", workspaceId).eq("id", flowId).maybeSingle();
+  if (error) throw new Error(error.message);
   const nodes = (Array.isArray(data?.nodes) ? data.nodes : []) as Array<{ data?: { actionType?: string; listId?: unknown } }>;
-  const cadastro = nodes.find((n) => n?.data?.actionType === "activeCampaign" && n.data.listId);
-  return cadastro ? String(cadastro.data!.listId) : undefined;
+  if (!nodes.some((n) => n?.data?.actionType === "activeCampaign" && String(n.data.listId ?? "") === CURRENT_LAUNCH_LIST_ID)) {
+    throw new InputError(
+      `O flow do evento não inscreve na lista do lançamento atual (${CURRENT_LAUNCH_LIST_ID}), então ninguém seria reconhecido como já inscrito. Avise a Rafa: falta acertar o lançamento no Borrelli Chat.`
+    );
+  }
+  return CURRENT_LAUNCH_LIST_ID;
 }
 
 /**

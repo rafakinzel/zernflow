@@ -4,8 +4,10 @@
  * these into a table keyed by launch.
  */
 
+import { CURRENT_LAUNCH_LIST_ID } from "@/lib/current-launch";
+
 /** ActiveCampaign list "[L24] RD - Jan 2027", form 9. */
-export const CAPTURE_LIST_ID = "26";
+export const CAPTURE_LIST_ID = CURRENT_LAUNCH_LIST_ID;
 
 /** Contact fields the Imersão page fills (ActiveCampaign field ids). */
 export const CAPTURE_FIELDS = {

@@ -200,8 +200,9 @@ sem ele, o Instagram não entrega nada depois da resposta ao comentário.
 com o botão "Adicionar na agenda" quando há `agendaUrl`. O flow procura o
 e-mail que a pessoa deixou no direct na lista em que o flow do evento
 cadastra, então inscrição em outro lançamento não conta. Sem e-mail guardado,
-ela recebe o convite. A resposta traz `reconheceInscritos: false` quando o
-flow do evento não cadastra em lista nenhuma: avise a Rafa.
+ela recebe o convite. Se o flow do evento
+não cadastra na lista do lançamento atual, a porta responde `400` e não cria
+nada: avise a Rafa. A resposta traz `reconheceInscritos: true`.
 
 Os campos são obrigatórios, menos `agendaUrl`; os botões têm até 20 caracteres e nenhum
 texto leva link (o do PDF vai no `botao` de fora, que também passa a ser
