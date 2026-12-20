@@ -59,7 +59,13 @@ export interface ConviteInput {
   message: string;
   /** Its button, which goes to the event's flow. */
   botao: string;
+  /** Sent in place of the invitation to whoever is already signed up to this event. */
+  jaInscrito: string;
+  /** Link that adds the event to a calendar, carried by a button on `jaInscrito`. */
+  agendaUrl?: string;
 }
+
+const BOTAO_AGENDA = "Adicionar na agenda";
 
 /** Time to open the material before the invitation lands on top of it. */
 export const ESPERA_CONVITE_MINUTOS = 2;
@@ -141,7 +147,12 @@ function textoDoConvite(value: unknown, campo: string, max: number): string {
  * Builds the graph, or throws InputError with a reason the routine can act on.
  * `destinoId` is the flow `convite.palavra` answers on, looked up by the store.
  */
-export function buildCommentToDmFlow(input: CommentToDmInput, destinoId?: string): CommentToDmFlow {
+export function buildCommentToDmFlow(
+  input: CommentToDmInput,
+  destinoId?: string,
+  /** The event's ActiveCampaign list, when its signups are known here. */
+  listaDoEvento?: string
+): CommentToDmFlow {
   if (typeof input.keyword !== "string" || !cleanKeyword(input.keyword)) {
     throw new InputError("keyword é obrigatório.");
   }
@@ -205,7 +216,12 @@ export function buildCommentToDmFlow(input: CommentToDmInput, destinoId?: string
       botaoAbertura: textoDoConvite(input.convite.botaoAbertura, "botaoAbertura", MAX_BUTTON_TITLE),
       message: textoDoConvite(input.convite.message, "message", MAX_DM_LENGTH),
       botao: textoDoConvite(input.convite.botao, "botao", MAX_BUTTON_TITLE),
+      jaInscrito: textoDoConvite(input.convite.jaInscrito, "jaInscrito", MAX_DM_LENGTH),
+      ...(input.convite.agendaUrl ? { agendaUrl: input.convite.agendaUrl } : {}),
     };
+    if (convite.agendaUrl && !isHttpsUrl(convite.agendaUrl)) {
+      throw new InputError("convite.agendaUrl precisa ser um link https.");
+    }
     if (!destinoId) throw new InputError("O convite precisa do flow do evento no ar.");
   }
 
@@ -304,9 +320,43 @@ export function buildCommentToDmFlow(input: CommentToDmInput, destinoId?: string
       edge(triggerId, id("abertura")),
       edge(id("abertura"), messageId, querMaterial),
       edge(messageId, id("espera")),
-      edge(id("espera"), id("convite")),
       edge(id("convite"), id("evento"), querEvento)
     );
+    if (listaDoEvento) {
+      nodes.push(
+        {
+          id: id("inscrito"),
+          type: "condition",
+          position: { x: 1220, y: 240 },
+          data: {
+            logic: "and",
+            conditions: [{ field: `event_signup:${listaDoEvento}`, operator: "equals", value: "true" }],
+          },
+        },
+        {
+          id: id("lembrete"),
+          type: "sendMessage",
+          position: { x: 1580, y: 300 },
+          data: {
+            messages: [
+              {
+                text: convite.jaInscrito,
+                ...(convite.agendaUrl
+                  ? { buttons: [{ type: "url", title: BOTAO_AGENDA, url: convite.agendaUrl }] }
+                  : {}),
+              },
+            ],
+          },
+        }
+      );
+      edges.push(
+        edge(id("espera"), id("inscrito")),
+        edge(id("inscrito"), id("lembrete"), "yes"),
+        edge(id("inscrito"), id("convite"), "no")
+      );
+    } else {
+      edges.push(edge(id("espera"), id("convite")));
+    }
   } else {
     edges.push(edge(triggerId, messageId));
   }

@@ -11,6 +11,7 @@ import {
   type ConviteInput,
 } from "./flow-template";
 import { checarPalavra, type Conflito } from "./mapa";
+import { CURRENT_LAUNCH_LIST_ID } from "@/lib/current-launch";
 
 /**
  * Everything the Central TB's routines can do to the database.
@@ -245,7 +246,25 @@ export interface CreatedDraft {
   /** The live flow this one invites the person on to, when asked. */
   levaPara?: { palavra: string; flowId: string; flowNome: string };
   /** The invitation after the material, and the event flow it goes to. */
-  convite?: ConviteInput & { flowId: string; flowNome: string };
+  convite?: ConviteInput & { flowId: string; flowNome: string; reconheceInscritos: boolean };
+}
+
+/**
+ * The list the event's flow signs people up to, so "already signed up" means
+ * this event and no other. Throws before anything is written when the flow
+ * can't be read or signs up to a list whose signups are not recorded here:
+ * nobody would be recognised, and the material's word would be taken.
+ */
+async function listaDoEvento(db: Db, workspaceId: string, flowId: string): Promise<string> {
+  const { data, error } = await db.from("flows").select("nodes").eq("workspace_id", workspaceId).eq("id", flowId).maybeSingle();
+  if (error) throw new Error(error.message);
+  const nodes = (Array.isArray(data?.nodes) ? data.nodes : []) as Array<{ data?: { actionType?: string; listId?: unknown } }>;
+  if (!nodes.some((n) => n?.data?.actionType === "activeCampaign" && String(n.data.listId ?? "") === CURRENT_LAUNCH_LIST_ID)) {
+    throw new InputError(
+      `O flow do evento não inscreve na lista do lançamento atual (${CURRENT_LAUNCH_LIST_ID}), então ninguém seria reconhecido como já inscrito. Avise a Rafa: falta acertar o lançamento no Borrelli Chat.`
+    );
+  }
+  return CURRENT_LAUNCH_LIST_ID;
 }
 
 /**
@@ -275,7 +294,8 @@ export async function createDraftFlow(
     if (destino && "erro" in destino) throw new InputError(destino.erro);
     evento = destino;
   }
-  const built = buildCommentToDmFlow(input, evento?.flowId);
+  const lista = evento ? await listaDoEvento(db, workspaceId, evento.flowId) : undefined;
+  const built = buildCommentToDmFlow(input, evento?.flowId, lista);
 
   // Same word, or one that would fire alongside an existing comment keyword
   // (either way round), is refused: the person would get the wrong DM, or two.
@@ -353,7 +373,7 @@ export async function createDraftFlow(
     status: "draft",
     triggerActive: false,
     ...(levaPara ? { levaPara } : {}),
-    ...(built.convite && evento ? { convite: { ...built.convite, flowId: evento.flowId, flowNome: evento.flowNome } } : {}),
+    ...(built.convite && evento ? { convite: { ...built.convite, flowId: evento.flowId, flowNome: evento.flowNome, reconheceInscritos: Boolean(lista) } } : {}),
   };
 }
 

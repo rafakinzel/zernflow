@@ -236,6 +236,9 @@ export async function executeFlow(
   await traverseNodes(supabase, session.id, startNode, nodes, edges, context, 0);
 }
 
+/** Condition field prefix; the rest is the ActiveCampaign list id of the event. */
+export const EVENT_SIGNUP_FIELD = "event_signup:";
+
 const MAX_TRAVERSAL_DEPTH = 50;
 
 /** Delays at or below this run inline instead of going through the cron. */
@@ -1016,6 +1019,37 @@ async function executeSendMessage(
   }
 }
 
+/**
+ * `event_signup:26`: is this person already on the launch list 26?
+ *
+ * One list is one launch, so an earlier or later event never counts (Rafa,
+ * 20/12/2026). Read from our own copy of the signups, which ActiveCampaign's
+ * notice fills (lib/sales/captacao/signups.ts), so nobody waits on an outside
+ * service. Only the e-mail the person left in a flow links the two; without
+ * one, or if the read fails, the answer is no and the flow goes on as usual.
+ */
+async function isSignedUp(
+  supabase: SupabaseClient<Database>,
+  workspaceId: string,
+  listId: string,
+  storedEmail: string | undefined
+): Promise<boolean> {
+  const email = storedEmail?.trim().toLowerCase();
+  if (!email || !listId) return false;
+  const { data, error } = await supabase
+    .from("sales_signups")
+    .select("id")
+    .eq("workspace_id", workspaceId)
+    .eq("list_id", listId)
+    .eq("email", email)
+    .limit(1);
+  if (error) {
+    console.error(`[condition] could not read the signups of list ${listId}:`, error.message);
+    return false;
+  }
+  return (data?.length ?? 0) > 0;
+}
+
 async function executeCondition(
   supabase: SupabaseClient<Database>,
   data: ConditionNodeData,
@@ -1028,6 +1062,19 @@ async function executeCondition(
     .single();
 
   if (!contact) return "handle:false";
+
+  const storedEmail = (
+    contact.contact_custom_fields as Array<{
+      value: string;
+      custom_field_definitions: { slug: string } | null;
+    }> | null
+  )?.find((f) => f.custom_field_definitions?.slug === "email")?.value;
+  const signedUpTo = new Map<string, boolean>();
+  for (const { field } of data.conditions) {
+    if (!field.startsWith(EVENT_SIGNUP_FIELD)) continue;
+    const listId = field.slice(EVENT_SIGNUP_FIELD.length).trim();
+    signedUpTo.set(field, await isSignedUp(supabase, context.workspaceId, listId, storedEmail));
+  }
 
   const results = data.conditions.map((condition) => {
     let fieldValue: string | undefined;
@@ -1044,6 +1091,8 @@ async function executeCondition(
         (ct) => ct.tags?.name === tagName
       );
       fieldValue = String(hasTag);
+    } else if (signedUpTo.has(condition.field)) {
+      fieldValue = String(signedUpTo.get(condition.field));
     } else if (condition.field.startsWith("variable:")) {
       const varName = condition.field.replace("variable:", "");
       fieldValue = context.variables?.[varName];

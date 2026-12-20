@@ -252,6 +252,8 @@ export function simulateFlow(
             fieldValue = String(
               config.mockContact?.tags?.includes(tagName) ?? false
             );
+          } else if (c.field.startsWith("event_signup:")) {
+            fieldValue = "false"; // a test run is nobody on the list
           } else if (c.field === "has_tag") {
             // Simple tag check: value is the tag name
             fieldValue = String(
