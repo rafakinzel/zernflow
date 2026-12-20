@@ -27,10 +27,10 @@ export async function POST(request: NextRequest) {
     const db = await createServiceClient();
     const workspaceId = await resolveWorkspaceId(db);
     const existentes = await listKeywords(db, workspaceId);
-    // `aceitaConvite` (and `aceitaJaInscrito`, for `convite.jaInscrito`)
+    // `aceitaConvite` (and `aceitaJaInscrito`, for `convite.jaInscrito`; `aceitaGrupo`, for `convite.grupoUrl`)
     // tells the Central this version knows `convite`: an older
     // one ignores the field and would create the flow without the invitation.
-    return NextResponse.json({ ...checarPalavra(body.keyword, existentes, body?.levaPara), aceitaConvite: true, aceitaJaInscrito: true });
+    return NextResponse.json({ ...checarPalavra(body.keyword, existentes, body?.levaPara), aceitaConvite: true, aceitaJaInscrito: true, aceitaGrupo: true });
   } catch (error) {
     return errorResponse(error, "check keyword");
   }

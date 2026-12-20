@@ -192,24 +192,24 @@ sem ele, o Instagram não entrega nada depois da resposta ao comentário.
   "message": "Quero te fazer um convite…",
   "botao": "Quero participar",
   "jaInscrito": "E a gente se vê na imersão, hein?…",
-  "agendaUrl": "https://materiais.thiagoborrelli.com/agenda/imersao"
+  "grupoUrl": "https://chat.whatsapp.com/…"
 }
 ```
 
 **Quem já está inscrito neste evento** recebe `jaInscrito` no lugar do convite,
-com o botão "Adicionar na agenda" quando há `agendaUrl`. O flow procura o
+com o botão "Entrar no grupo VIP" quando há `grupoUrl`. Não há botão de agenda: no iPhone, o navegador do Instagram não abre a agenda (Rafa, 21/12/2026), e `agendaUrl` é recusado. O flow procura o
 e-mail que a pessoa deixou no direct na lista em que o flow do evento
 cadastra, então inscrição em outro lançamento não conta. Sem e-mail guardado,
 ela recebe o convite. Se o flow do evento
 não cadastra na lista do lançamento atual, a porta responde `400` e não cria
 nada: avise a Rafa. A resposta traz `reconheceInscritos: true`.
 
-Os campos são obrigatórios, menos `agendaUrl`; os botões têm até 20 caracteres e nenhum
+Os campos são obrigatórios, menos `grupoUrl`; os botões têm até 20 caracteres e nenhum
 texto leva link (o do PDF vai no `botao` de fora, que também passa a ser
 obrigatório). `palavra` precisa ser palavra de direct de um flow no ar; com ele
 desligado, a porta responde `400` e não cria nada. Para conferir antes:
 `POST /flows/checar` com `levaPara: "IMERSAO"`, que também devolve
-`aceitaConvite: true` e `aceitaJaInscrito: true`; sem esse campo, a porta no ar ainda não conhece o
+`aceitaConvite: true`, `aceitaJaInscrito: true` e `aceitaGrupo: true`; sem esse campo, a porta no ar ainda não conhece o
 convite e criaria o flow sem ele. A resposta de `POST /flows` traz `convite` com
 `flowId` e `flowNome` do evento. Se o flow do evento sair do ar depois, quem
 tocar em "Quero participar" fica sem resposta: pause também os flows das iscas

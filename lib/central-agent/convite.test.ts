@@ -22,7 +22,7 @@ const input = {
     message: "Quero te fazer um convite. Quer participar?",
     botao: "Quero participar",
     jaInscrito: "A gente se vê na imersão, hein?",
-    agendaUrl: "https://calendar.google.com/calendar/render?action=TEMPLATE",
+    grupoUrl: "https://chat.whatsapp.com/abc",
   },
 };
 const EVENTO = "22222222-2222-2222-2222-222222222222";
@@ -81,7 +81,8 @@ describe("a material that invites to the event", () => {
       buildCommentToDmFlow({ ...input, ...resto, convite: { ...input.convite, ...convite } } as any, EVENTO);
     expect(com({ message: "" })).toThrow(InputError);
     expect(com({ jaInscrito: undefined })).toThrow(InputError);
-    expect(com({ agendaUrl: "http://x.com" })).toThrow(InputError);
+    expect(com({ grupoUrl: "http://x.com" })).toThrow(InputError);
+    expect(com({ agendaUrl: "https://calendar.google.com/x" })).toThrow(InputError);
     expect(com({ botao: "Quero participar da imersão" })).toThrow(InputError);
     expect(com({ abertura: `Toma: ${PDF}` })).toThrow(InputError);
     expect(com({}, { botao: undefined })).toThrow(InputError);
