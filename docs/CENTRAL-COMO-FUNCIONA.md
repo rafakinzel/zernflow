@@ -53,7 +53,9 @@ entrar numa sequência.
   comentário: uma bolha, com até 3 botões (desde 08/11/2026). O resto do flow
   não chega, porque ainda não existe conversa no direct. Por isso o flow da
   Central é um gatilho mais uma mensagem, e o link vai num botão (`botao`),
-  nunca colado no texto (Rafa, 24/11/2026).
+  nunca colado no texto (Rafa, 24/11/2026). Exceção: a isca com convite para
+  um evento (`convite`) abre com um botão de resposta; o toque abre a conversa,
+  e só então saem o PDF e o convite (Rafa, 20/12/2026).
 - **Janela de 24 horas.** Depois da última ação da pessoa, só dá para mandar
   mensagem livre por 24 horas. Esperas maiores que isso não funcionam.
 - **Conversa pausada.** Se alguém da equipe assumiu a conversa (atendimento
@@ -104,7 +106,9 @@ repetida não mande a mesma resposta duas vezes.
    flow no direct ("Se quiser falar do seu caso, me manda #FA aqui"). Mande
    `levaPara: "FA"` no `POST /flows`: a porta confere que essa palavra é de
    direct, que o flow está no ar e que a mensagem convida a pessoa a mandá-la.
-   O flow existente não é tocado.
+   O flow existente não é tocado. Na isca da captação de um evento, use
+   `convite` no lugar de `levaPara` (`docs/CENTRAL-API.md`, "Isca com convite
+   para o evento").
 5. **Crie desligado** (`POST /api/v1/central/flows`) e avise a Rafa. Ela
    revisa e publica no construtor.
 

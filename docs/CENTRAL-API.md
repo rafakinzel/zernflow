@@ -173,7 +173,6 @@ Campos:
 | `commentReplies` | não | respostas públicas embaixo do comentário, uma sorteada por vez |
 | `botao` | não, mas use sempre | texto do botão que leva ao link, até 20 caracteres ("Quero o guia"). Com ele, a mensagem não leva `{{link}}` nem link nenhum: o link vai só no botão (Rafa, 24/11/2026) |
 | `levaPara` | não | palavra de direct de um flow no ar para onde a mensagem convida a pessoa (ex.: `FA`); a mensagem precisa conter `#FA` |
-
 | `convite` | não | depois do material, convida para um evento e leva ao flow dele (abaixo). Não vai junto com `levaPara` |
 
 Qualquer outro campo é ignorado (mandar `status`, `is_active` ou `matchType`
@@ -199,7 +198,9 @@ Os cinco campos são obrigatórios, os botões têm até 20 caracteres e nenhum
 texto leva link (o do PDF vai no `botao` de fora, que também passa a ser
 obrigatório). `palavra` precisa ser palavra de direct de um flow no ar; com ele
 desligado, a porta responde `400` e não cria nada. Para conferir antes:
-`POST /flows/checar` com `levaPara: "IMERSAO"`. A resposta traz `convite` com
+`POST /flows/checar` com `levaPara: "IMERSAO"`, que também devolve
+`aceitaConvite: true`; sem esse campo, a porta no ar ainda não conhece o
+convite e criaria o flow sem ele. A resposta de `POST /flows` traz `convite` com
 `flowId` e `flowNome` do evento. Se o flow do evento sair do ar depois, quem
 tocar em "Quero participar" fica sem resposta: pause também os flows das iscas
 que levam a ele.
