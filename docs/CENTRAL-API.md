@@ -208,7 +208,7 @@ texto leva link (o do PDF vai no `botao` de fora, que também passa a ser
 obrigatório). `palavra` precisa ser palavra de direct de um flow no ar; com ele
 desligado, a porta responde `400` e não cria nada. Para conferir antes:
 `POST /flows/checar` com `levaPara: "IMERSAO"`, que também devolve
-`aceitaConvite: true`; sem esse campo, a porta no ar ainda não conhece o
+`aceitaConvite: true` e `aceitaJaInscrito: true`; sem esse campo, a porta no ar ainda não conhece o
 convite e criaria o flow sem ele. A resposta de `POST /flows` traz `convite` com
 `flowId` e `flowNome` do evento. Se o flow do evento sair do ar depois, quem
 tocar em "Quero participar" fica sem resposta: pause também os flows das iscas
