@@ -1,3 +1,4 @@
+import { CURRENT_LAUNCH_VIP_GROUP } from "@/lib/current-launch";
 import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/types/database";
@@ -81,8 +82,6 @@ describe("a material that invites to the event", () => {
       buildCommentToDmFlow({ ...input, ...resto, convite: { ...input.convite, ...convite } } as any, EVENTO);
     expect(com({ message: "" })).toThrow(InputError);
     expect(com({ jaInscrito: undefined })).toThrow(InputError);
-    expect(com({ grupoUrl: "http://x.com" })).toThrow(InputError);
-    expect(com({ agendaUrl: "https://calendar.google.com/x" })).toThrow(InputError);
     expect(com({ botao: "Quero participar da imersão" })).toThrow(InputError);
     expect(com({ abertura: `Toma: ${PDF}` })).toThrow(InputError);
     expect(com({}, { botao: undefined })).toThrow(InputError);
@@ -131,5 +130,24 @@ describe("creating it through the door", () => {
     const db = comId(evento(false));
     await expect(createDraftFlow(db.client as unknown as Db, "ws", input)).rejects.toBeInstanceOf(InputError);
     expect(db.calls.every((c) => c.op === "select")).toBe(true);
+  });
+  it("always sends the launch's VIP group to whoever is signed up, whatever an old routine asks", () => {
+    const nodes = buildCommentToDmFlow(
+      {
+        ...input,
+        convite: {
+          ...input.convite,
+          grupoUrl: undefined,
+          agendaUrl: "https://calendar.google.com/x",
+          jaInscrito: "Boora! Dia 13 de janeiro. Adicione na agenda para não esquecer. Até lá!",
+        },
+      } as any,
+      EVENTO,
+      "26"
+    ).nodes as any[];
+    const lembrete = nodes.find((n) => n.id.endsWith("lembrete")).data.messages[0];
+    expect(lembrete.text).toBe("Boora! Dia 13 de janeiro. Se ainda não entrou no grupo VIP, entra pelo botão abaixo. Até lá!");
+    expect(lembrete.buttons).toEqual([{ type: "url", title: "Entrar no grupo VIP", url: CURRENT_LAUNCH_VIP_GROUP }]);
+    expect(JSON.stringify(nodes)).not.toContain("calendar.google");
   });
 });

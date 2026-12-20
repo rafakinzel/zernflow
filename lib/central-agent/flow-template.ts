@@ -18,6 +18,8 @@
  * after a first message that already carried the link would never arrive.
  */
 
+import { CURRENT_LAUNCH_VIP_GROUP } from "@/lib/current-launch";
+
 export const CENTRAL_CREATED_VIA = "central_agent";
 
 /** What Rafa sees under the flow's name in the builder. */
@@ -62,14 +64,21 @@ export interface ConviteInput {
   /** Sent in place of the invitation to whoever is already signed up to this event. */
   jaInscrito: string;
   /**
-   * The event's VIP group, carried by a button on `jaInscrito`. It replaced a
-   * calendar link (Rafa, 21/12/2026): Instagram's browser on the iPhone opens
-   * neither the Google login nor the phone's own calendar.
+   * Ignored: the button on `jaInscrito` always opens the launch's VIP group
+   * (`CURRENT_LAUNCH_VIP_GROUP`). It replaced a calendar link (Rafa,
+   * 21/12/2026): Instagram's browser on the iPhone opens neither the Google
+   * login nor the phone's own calendar.
    */
   grupoUrl?: string;
 }
 
 const BOTAO_GRUPO = "Entrar no grupo VIP";
+const FRASE_GRUPO = "Se ainda não entrou no grupo VIP, entra pelo botão abaixo.";
+
+/** The reminder points to the group, never to a calendar that does not open. */
+export function semAgenda(texto: string): string {
+  return texto.replace(/[^.!?\n]*\bagenda\b[^.!?\n]*[.!?]?/gi, (frase) => (frase.startsWith(" ") ? " " : "") + FRASE_GRUPO);
+}
 
 /** Time to open the material before the invitation lands on top of it. */
 export const ESPERA_CONVITE_MINUTOS = 2;
@@ -220,15 +229,11 @@ export function buildCommentToDmFlow(
       botaoAbertura: textoDoConvite(input.convite.botaoAbertura, "botaoAbertura", MAX_BUTTON_TITLE),
       message: textoDoConvite(input.convite.message, "message", MAX_DM_LENGTH),
       botao: textoDoConvite(input.convite.botao, "botao", MAX_BUTTON_TITLE),
-      jaInscrito: textoDoConvite(input.convite.jaInscrito, "jaInscrito", MAX_DM_LENGTH),
-      ...(input.convite.grupoUrl ? { grupoUrl: input.convite.grupoUrl } : {}),
+      // An old routine may still send the calendar sentence and `agendaUrl`:
+      // the sentence becomes the group's, the link is never used.
+      jaInscrito: semAgenda(textoDoConvite(input.convite.jaInscrito, "jaInscrito", MAX_DM_LENGTH)),
+      grupoUrl: CURRENT_LAUNCH_VIP_GROUP,
     };
-    if ((input.convite as { agendaUrl?: unknown }).agendaUrl) {
-      throw new InputError("convite.agendaUrl saiu: mande o link do grupo VIP em convite.grupoUrl.");
-    }
-    if (convite.grupoUrl && !isHttpsUrl(convite.grupoUrl)) {
-      throw new InputError("convite.grupoUrl precisa ser um link https.");
-    }
     if (!destinoId) throw new InputError("O convite precisa do flow do evento no ar.");
   }
 

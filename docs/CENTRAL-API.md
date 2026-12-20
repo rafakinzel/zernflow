@@ -191,20 +191,19 @@ sem ele, o Instagram não entrega nada depois da resposta ao comentário.
   "botaoAbertura": "Quero o material",
   "message": "Quero te fazer um convite…",
   "botao": "Quero participar",
-  "jaInscrito": "E a gente se vê na imersão, hein?…",
-  "grupoUrl": "https://chat.whatsapp.com/…"
+  "jaInscrito": "E a gente se vê na imersão, hein?…"
 }
 ```
 
 **Quem já está inscrito neste evento** recebe `jaInscrito` no lugar do convite,
-com o botão "Entrar no grupo VIP" quando há `grupoUrl`. Não há botão de agenda: no iPhone, o navegador do Instagram não abre a agenda (Rafa, 21/12/2026), e `agendaUrl` é recusado. O flow procura o
+sempre com o botão "Entrar no grupo VIP", que abre o grupo do lançamento atual (`CURRENT_LAUNCH_VIP_GROUP`, no Borrelli Chat). Não há botão de agenda: no iPhone, o navegador do Instagram não abre a agenda (Rafa, 21/12/2026). `grupoUrl` e `agendaUrl` são ignorados, e uma frase de `jaInscrito` que fale em agenda vira a do grupo VIP, para que uma rotina com instruções antigas não quebre o flow. O flow procura o
 e-mail que a pessoa deixou no direct na lista em que o flow do evento
 cadastra, então inscrição em outro lançamento não conta. Sem e-mail guardado,
 ela recebe o convite. Se o flow do evento
 não cadastra na lista do lançamento atual, a porta responde `400` e não cria
 nada: avise a Rafa. A resposta traz `reconheceInscritos: true`.
 
-Os campos são obrigatórios, menos `grupoUrl`; os botões têm até 20 caracteres e nenhum
+Os campos são obrigatórios; os botões têm até 20 caracteres e nenhum
 texto leva link (o do PDF vai no `botao` de fora, que também passa a ser
 obrigatório). `palavra` precisa ser palavra de direct de um flow no ar; com ele
 desligado, a porta responde `400` e não cria nada. Para conferir antes:
