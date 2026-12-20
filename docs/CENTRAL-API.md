@@ -192,7 +192,7 @@ sem ele, o Instagram não entrega nada depois da resposta ao comentário.
   "message": "Quero te fazer um convite…",
   "botao": "Quero participar",
   "jaInscrito": "E a gente se vê na imersão, hein?…",
-  "agendaUrl": "https://calendar.google.com/…"
+  "agendaUrl": "https://materiais.thiagoborrelli.com/agenda/imersao"
 }
 ```
 
