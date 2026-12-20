@@ -190,11 +190,20 @@ sem ele, o Instagram não entrega nada depois da resposta ao comentário.
   "abertura": "Posso te mandar o material por aqui?",
   "botaoAbertura": "Quero o material",
   "message": "Quero te fazer um convite…",
-  "botao": "Quero participar"
+  "botao": "Quero participar",
+  "jaInscrito": "E a gente se vê na imersão, hein?…",
+  "agendaUrl": "https://calendar.google.com/…"
 }
 ```
 
-Os cinco campos são obrigatórios, os botões têm até 20 caracteres e nenhum
+**Quem já está inscrito neste evento** recebe `jaInscrito` no lugar do convite,
+com o botão "Adicionar na agenda" quando há `agendaUrl`. O flow procura o
+e-mail que a pessoa deixou no direct na lista em que o flow do evento
+cadastra, então inscrição em outro lançamento não conta. Sem e-mail guardado,
+ela recebe o convite. A resposta traz `reconheceInscritos: false` quando o
+flow do evento não cadastra em lista nenhuma: avise a Rafa.
+
+Os campos são obrigatórios, menos `agendaUrl`; os botões têm até 20 caracteres e nenhum
 texto leva link (o do PDF vai no `botao` de fora, que também passa a ser
 obrigatório). `palavra` precisa ser palavra de direct de um flow no ar; com ele
 desligado, a porta responde `400` e não cria nada. Para conferir antes:

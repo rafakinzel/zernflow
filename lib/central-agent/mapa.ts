@@ -86,7 +86,7 @@ export function resumirPasso(node: Node, nomes: Map<string, string>): MapaPasso 
       return { tipo, resumo: `Manda ${msgs.length === 1 ? "a mensagem" : `${msgs.length} mensagens`}: ${partes.join(" / ")}.${espera}` };
     }
     case "condition":
-      return { tipo, resumo: `Confere: ${(Array.isArray(d.conditions) ? d.conditions : []).map((c: any) => `${c?.field} ${c?.operator} ${c?.value ?? ""}`.trim()).join(d.logic === "or" ? " ou " : " e ")}` };
+      return { tipo, resumo: `Confere: ${(Array.isArray(d.conditions) ? d.conditions : []).map((c: any) => String(c?.field ?? "").startsWith("event_signup:") ? `já está inscrito no evento (lista ${String(c.field).slice(13)} do ActiveCampaign)` : `${c?.field} ${c?.operator} ${c?.value ?? ""}`.trim()).join(d.logic === "or" ? " ou " : " e ")}` };
     case "delay":
       return { tipo, resumo: `Espera ${d.duration ?? "?"} ${d.unit ?? ""}`.trim() };
     case "smartDelay":

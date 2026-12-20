@@ -28,6 +28,7 @@ const fieldOptions = [
   { value: "variable", label: "Variable" },
   { value: "is_subscribed", label: "Is Subscribed" },
   { value: "last_interaction", label: "Last Interaction" },
+  { value: "event_signup", label: "Signed up to the event" },
 ];
 
 /** Field types that need a name: which tag, which field, which variable. */
@@ -35,6 +36,7 @@ const namePlaceholders: Record<string, string> = {
   tag: "Tag name, e.g. lead",
   custom_field: "Field slug, e.g. email",
   variable: "Variable name, e.g. message",
+  event_signup: "ActiveCampaign list id, e.g. 26",
 };
 
 /**
@@ -47,6 +49,8 @@ function splitField(field: string): { type: string; name: string } {
   if (field.startsWith("tag:")) return { type: "tag", name: field.slice(4) };
   if (field.startsWith("variable:"))
     return { type: "variable", name: field.slice(9) };
+  if (field.startsWith("event_signup:"))
+    return { type: "event_signup", name: field.slice(13) };
   if (
     field === "platform" ||
     field === "is_subscribed" ||
@@ -60,6 +64,7 @@ function splitField(field: string): { type: string; name: string } {
 function joinField(type: string, name: string): string {
   if (type === "tag") return `tag:${name}`;
   if (type === "variable") return `variable:${name}`;
+  if (type === "event_signup") return `event_signup:${name}`;
   if (type === "custom_field") return name;
   return type;
 }

@@ -93,6 +93,11 @@ person taps or writes. A flow with a second message must therefore open with a
 reply button, never with the link (`convite` in
 `lib/central-agent/flow-template.ts`).
 
+The condition field `event_signup:<list id>` asks whether the e-mail the person
+left is on that launch's list, from `sales_signups`; one list is one launch.
+Only `CAPTURE_LIST_ID` is recorded there, so change it for each new launch or
+nobody is recognised. The read lives in the engine, never in the Central's door.
+
 ## The keyword always starts over
 
 Rafa's rule (07/11/2026): whoever sends a flow's keyword, by comment, DM or
