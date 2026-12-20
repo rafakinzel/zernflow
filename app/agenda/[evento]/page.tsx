@@ -52,7 +52,7 @@ export default async function PaginaAgenda({ params }: Props) {
 
         <div className="mt-7 border-t border-[#D5DEE3] pt-5">
           <p className="text-[15px] leading-relaxed text-[#56656F]">
-            A agenda não abriu? Entra no grupo VIP: o link do ao vivo e os avisos do dia chegam por lá.
+            Se você ainda não está no grupo VIP do evento, entre pelo botão abaixo.
           </p>
           <a
             href={evento.grupoVip}
