@@ -20,7 +20,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return {
     title: { absolute: `${isca.titulo} · Thiago Borrelli` },
     description: isca.subtitulo,
-    robots: isca.teste || isca.previa ? { index: false, follow: false } : undefined,
+    robots: isca.previa ? { index: false, follow: false } : undefined,
     referrer: "no-referrer",
     // Thiago's own icon: without it the tab shows the BorrelliChat one.
     icons: {

@@ -182,7 +182,7 @@ own replies and not only theirs.
 `materiais.thiagoborrelli.com/<slug>` is this app: `middleware.ts` serves only
 `app/materiais` and its sign-up there, and the root lists nothing on purpose.
 Each material is a row of `material_pages` (migration 00038, service role
-only); just the pilot, `teste`, is written in `lib/materiais/iscas.ts`.
+only). The pilot page, `teste`, was removed on 20/12/2026.
 
 - The Central's routines create the page (`lib/central-agent/paginas.ts`,
   `/api/v1/central/materiais`). It starts as a preview, which opens only with
