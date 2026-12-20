@@ -55,10 +55,16 @@ const cut = (t: unknown, n = 160): string => {
 const URL_RE = /https?:\/\/[^\s)"'<>]+/g;
 const HASHTAG_RE = /#([\p{L}\p{N}_]+)/gu;
 
+/** The builder stores most steps as `action` and the real kind in `actionType`. */
+function tipoDoPasso(node: Node): string {
+  if (node.type !== "action") return node.type ?? "desconhecido";
+  return String(node.data?.actionType ?? "action");
+}
+
 /** One line per node, in Portuguese, for someone who never opened the builder. */
 export function resumirPasso(node: Node, nomes: Map<string, string>): MapaPasso {
   const d = node.data ?? {};
-  const tipo = node.type ?? "desconhecido";
+  const tipo = tipoDoPasso(node);
   switch (tipo) {
     case "trigger": {
       const kws = Array.isArray(d.keywords) ? d.keywords.map((k: any) => (typeof k === "string" ? k : `${k?.value} (${k?.matchType ?? "contains"})`)).join(", ") : "";
@@ -171,7 +177,7 @@ export async function buildMapa(db: Db, workspaceId: string): Promise<Mapa> {
     const passos = ordem.map((n) => resumirPasso(n, nomes));
 
     const levaPara = ordem
-      .filter((n) => n.type === "goToFlow" && n.data?.flowId)
+      .filter((n) => tipoDoPasso(n) === "goToFlow" && n.data?.flowId)
       .map((n) => ({ id: String(n.data!.flowId), nome: nomes.get(String(n.data!.flowId)) ?? String(n.data!.flowId) }));
     for (const l of levaPara) ligacoes.push({ de: f.id, para: l.id, como: "vai_para_flow" });
 

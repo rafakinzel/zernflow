@@ -88,6 +88,11 @@ without them, with any link a button carried added at the end
 (`withButtonLinks`), so a link on a button is never lost. Until 08/11/2026 it went as bare text and the drawn button never
 reached anyone.
 
+Instagram allows one private reply per comment, and nothing more until the
+person taps or writes. A flow with a second message must therefore open with a
+reply button, never with the link (`convite` in
+`lib/central-agent/flow-template.ts`).
+
 ## The keyword always starts over
 
 Rafa's rule (07/11/2026): whoever sends a flow's keyword, by comment, DM or

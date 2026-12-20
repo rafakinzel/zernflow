@@ -173,9 +173,37 @@ Campos:
 | `commentReplies` | não | respostas públicas embaixo do comentário, uma sorteada por vez |
 | `botao` | não, mas use sempre | texto do botão que leva ao link, até 20 caracteres ("Quero o guia"). Com ele, a mensagem não leva `{{link}}` nem link nenhum: o link vai só no botão (Rafa, 24/11/2026) |
 | `levaPara` | não | palavra de direct de um flow no ar para onde a mensagem convida a pessoa (ex.: `FA`); a mensagem precisa conter `#FA` |
+| `convite` | não | depois do material, convida para um evento e leva ao flow dele (abaixo). Não vai junto com `levaPara` |
 
 Qualquer outro campo é ignorado (mandar `status`, `is_active` ou `matchType`
 não muda nada).
+
+**Isca com convite para o evento (`convite`; Rafa, 20/12/2026).** Para a isca
+que sai na captação de um lançamento. O flow fica assim: comentou → `abertura`
+com botão → no toque, `message` com o botão do PDF → 2 minutos → `convite.message`
+com botão → no toque, o flow do evento começa. O primeiro toque é obrigatório:
+sem ele, o Instagram não entrega nada depois da resposta ao comentário.
+
+```json
+"convite": {
+  "palavra": "IMERSAO",
+  "abertura": "Posso te mandar o material por aqui?",
+  "botaoAbertura": "Quero o material",
+  "message": "Quero te fazer um convite…",
+  "botao": "Quero participar"
+}
+```
+
+Os cinco campos são obrigatórios, os botões têm até 20 caracteres e nenhum
+texto leva link (o do PDF vai no `botao` de fora, que também passa a ser
+obrigatório). `palavra` precisa ser palavra de direct de um flow no ar; com ele
+desligado, a porta responde `400` e não cria nada. Para conferir antes:
+`POST /flows/checar` com `levaPara: "IMERSAO"`, que também devolve
+`aceitaConvite: true`; sem esse campo, a porta no ar ainda não conhece o
+convite e criaria o flow sem ele. A resposta de `POST /flows` traz `convite` com
+`flowId` e `flowNome` do evento. Se o flow do evento sair do ar depois, quem
+tocar em "Quero participar" fica sem resposta: pause também os flows das iscas
+que levam a ele.
 
 Quando o comentário dispara, sempre do mesmo jeito (regra da Rafa):
 
@@ -211,7 +239,7 @@ se a palavra já tem gatilho ou conflita com uma existente (`conflitos` diz
 qual flow e um exemplo de comentário).
 
 O que é criado: um flow `draft` com a descrição "Criado pela equipe da Central
-TB, esperando a Rafa", e o mesmo desenho que o construtor faz à mão — um nó
+TB, esperando a Rafa", e (sem `convite`) o mesmo desenho que o construtor faz à mão — um nó
 gatilho `comment_keyword` ligado a um nó Send Message com uma bolha só. No
 comentário, o motor manda essa bolha como resposta privada do Instagram, com
 os botões dela (desde 08/11/2026). Com `botao`, o link vai num botão de link;
