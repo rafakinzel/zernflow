@@ -35,6 +35,7 @@ export async function POST(request: NextRequest) {
       commentReplies: body?.commentReplies,
       levaPara: body?.levaPara,
       botao: body?.botao,
+      convite: body?.convite,
     });
 
     return NextResponse.json(created, { status: 201 });

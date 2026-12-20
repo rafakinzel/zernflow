@@ -10,6 +10,12 @@
  * buttons, so the link goes on a button when the routine names one (`botao`,
  * Rafa, 24/11/2026: a link pasted in the text "não fica inteligente"). Without
  * `botao`, the link goes inside the text, as before.
+ *
+ * With `convite` (Rafa, 20/12/2026, lead magnets during a launch's sign-up
+ * window) the graph is longer: ask, deliver on the tap, wait, invite to the
+ * event, go to the event's flow. The person has to tap first: until they do,
+ * Instagram allows nothing after the private reply, so an invitation sent
+ * after a first message that already carried the link would never arrive.
  */
 
 export const CENTRAL_CREATED_VIA = "central_agent";
@@ -38,7 +44,25 @@ export interface CommentToDmInput {
    * With it, the message must not place or paste the link: the button does.
    */
   botao?: string;
+  /** After the material, invite the person to an event and take them to its flow. */
+  convite?: ConviteInput;
 }
+
+export interface ConviteInput {
+  /** DM keyword of the event's flow, which must be on the air (e.g. "IMERSAO"). */
+  palavra: string;
+  /** First message, the one that answers the comment: offers the material, no link. */
+  abertura: string;
+  /** Its button. The tap is what lets the next messages arrive. */
+  botaoAbertura: string;
+  /** The invitation, sent a little after the material. */
+  message: string;
+  /** Its button, which goes to the event's flow. */
+  botao: string;
+}
+
+/** Time to open the material before the invitation lands on top of it. */
+export const ESPERA_CONVITE_MINUTOS = 2;
 
 export interface CommentToDmFlow {
   name: string;
@@ -48,6 +72,7 @@ export interface CommentToDmFlow {
   dmText: string;
   /** The button carrying the link, when there is one. */
   botao?: string;
+  convite?: ConviteInput;
   nodes: Array<Record<string, unknown>>;
   edges: Array<Record<string, unknown>>;
   triggerConfig: {
@@ -99,8 +124,24 @@ export function keywordMatches(keyword: string): Array<{ value: string; matchTyp
   ];
 }
 
-/** Builds the graph, or throws InputError with a reason the routine can act on. */
-export function buildCommentToDmFlow(input: CommentToDmInput): CommentToDmFlow {
+/** One text of the invitation: present, short enough, and with no link in it. */
+function textoDoConvite(value: unknown, campo: string, max: number): string {
+  if (typeof value !== "string" || !value.trim()) throw new InputError(`convite.${campo} é obrigatório.`);
+  const text = value.trim();
+  if (text.length > max) {
+    throw new InputError(`convite.${campo} tem ${text.length} caracteres; o Instagram aceita ${max}.`);
+  }
+  if (text.includes("{{link}}") || /https?:\/\//i.test(text)) {
+    throw new InputError(`convite.${campo} não leva link: o material vai no botao e o convite leva ao flow do evento.`);
+  }
+  return text;
+}
+
+/**
+ * Builds the graph, or throws InputError with a reason the routine can act on.
+ * `destinoId` is the flow `convite.palavra` answers on, looked up by the store.
+ */
+export function buildCommentToDmFlow(input: CommentToDmInput, destinoId?: string): CommentToDmFlow {
   if (typeof input.keyword !== "string" || !cleanKeyword(input.keyword)) {
     throw new InputError("keyword é obrigatório.");
   }
@@ -153,6 +194,21 @@ export function buildCommentToDmFlow(input: CommentToDmInput): CommentToDmFlow {
     );
   }
 
+  let convite: ConviteInput | undefined;
+  if (input.convite !== undefined && input.convite !== null) {
+    if (typeof input.convite !== "object") throw new InputError("convite precisa ser um objeto.");
+    if (!botao) throw new InputError("Com convite, mande também o botao: o link do material vai nele.");
+    if (input.levaPara) throw new InputError("Use convite ou levaPara, não os dois.");
+    convite = {
+      palavra: textoDoConvite(input.convite.palavra, "palavra", MAX_KEYWORD_LENGTH),
+      abertura: textoDoConvite(input.convite.abertura, "abertura", MAX_DM_LENGTH),
+      botaoAbertura: textoDoConvite(input.convite.botaoAbertura, "botaoAbertura", MAX_BUTTON_TITLE),
+      message: textoDoConvite(input.convite.message, "message", MAX_DM_LENGTH),
+      botao: textoDoConvite(input.convite.botao, "botao", MAX_BUTTON_TITLE),
+    };
+    if (!destinoId) throw new InputError("O convite precisa do flow do evento no ar.");
+  }
+
   const commentReplies = Array.isArray(input.commentReplies)
     ? input.commentReplies
         .map((r) => (typeof r === "string" ? r.trim() : ""))
@@ -168,7 +224,7 @@ export function buildCommentToDmFlow(input: CommentToDmInput): CommentToDmFlow {
   const triggerId = `node_${stamp}_central_trigger`;
   const messageId = `node_${stamp}_central_dm`;
 
-  const nodes = [
+  const nodes: Array<Record<string, unknown>> = [
     {
       id: triggerId,
       type: "trigger",
@@ -193,15 +249,67 @@ export function buildCommentToDmFlow(input: CommentToDmInput): CommentToDmFlow {
     },
   ];
 
-  const edges = [
-    {
-      id: `edge_${triggerId}_${messageId}`,
-      source: triggerId,
-      target: messageId,
-      animated: true,
-      style: { stroke: "var(--border)", strokeWidth: 2 },
-    },
-  ];
+  const edge = (source: string, target: string, sourceHandle?: string) => ({
+    id: `edge_${source}_${sourceHandle ? `${sourceHandle}_` : ""}${target}`,
+    source,
+    target,
+    ...(sourceHandle ? { sourceHandle } : {}),
+    animated: true,
+    style: { stroke: "var(--border)", strokeWidth: 2 },
+  });
+  const edges: Array<Record<string, unknown>> = [];
+
+  if (convite) {
+    const id = (nome: string) => `node_${stamp}_central_${nome}`;
+    // Named after the word: a tap on an old message is matched by payload, and
+    // two materials must never answer to the same one.
+    const chave = keyword.normalize("NFD").replace(/[^A-Za-z0-9]/g, "").toUpperCase() || String(stamp);
+    const querMaterial = `ISCA_${chave}_MATERIAL`;
+    const querEvento = `ISCA_${chave}_EVENTO`;
+    // 20 hours stays inside Instagram's 24-hour window.
+    const pergunta = (text: string, title: string, payload: string) => ({
+      messages: [{ text, buttons: [{ type: "postback", title, payload }] }],
+      waitForReply: true,
+      timeout: 20,
+      timeoutUnit: "hours",
+    });
+    nodes[1].position = { x: 680, y: 0 };
+    nodes.push(
+      {
+        id: id("abertura"),
+        type: "sendMessage",
+        position: { x: 320, y: 0 },
+        data: pergunta(convite.abertura, convite.botaoAbertura, querMaterial),
+      },
+      {
+        id: id("espera"),
+        type: "delay",
+        position: { x: 1040, y: 0 },
+        data: { duration: ESPERA_CONVITE_MINUTOS, unit: "minutes" },
+      },
+      {
+        id: id("convite"),
+        type: "sendMessage",
+        position: { x: 1400, y: 0 },
+        data: pergunta(convite.message, convite.botao, querEvento),
+      },
+      {
+        id: id("evento"),
+        type: "action",
+        position: { x: 1760, y: 0 },
+        data: { actionType: "goToFlow", flowId: destinoId },
+      }
+    );
+    edges.push(
+      edge(triggerId, id("abertura")),
+      edge(id("abertura"), messageId, querMaterial),
+      edge(messageId, id("espera")),
+      edge(id("espera"), id("convite")),
+      edge(id("convite"), id("evento"), querEvento)
+    );
+  } else {
+    edges.push(edge(triggerId, messageId));
+  }
 
   return {
     name,
@@ -209,6 +317,7 @@ export function buildCommentToDmFlow(input: CommentToDmInput): CommentToDmFlow {
     keywords,
     dmText,
     ...(botao ? { botao } : {}),
+    ...(convite ? { convite } : {}),
     nodes,
     edges,
     triggerConfig: {

@@ -8,6 +8,7 @@ import {
   cleanKeyword,
   keywordKey,
   type CommentToDmInput,
+  type ConviteInput,
 } from "./flow-template";
 import { checarPalavra, type Conflito } from "./mapa";
 
@@ -243,6 +244,8 @@ export interface CreatedDraft {
   triggerActive: false;
   /** The live flow this one invites the person on to, when asked. */
   levaPara?: { palavra: string; flowId: string; flowNome: string };
+  /** The invitation after the material, and the event flow it goes to. */
+  convite?: ConviteInput & { flowId: string; flowNome: string };
 }
 
 /**
@@ -263,11 +266,19 @@ export async function createDraftFlow(
   workspaceId: string,
   input: CommentToDmInput
 ): Promise<CreatedDraft> {
-  const built = buildCommentToDmFlow(input);
+  // The event's flow comes first: the graph carries its id, and an invitation
+  // to a flow that is off would leave the person with no answer.
+  const all = await listKeywords(db, workspaceId);
+  let evento: CreatedDraft["levaPara"];
+  if (input.convite?.palavra) {
+    const destino = checarPalavra(String(input.keyword ?? ""), all, String(input.convite.palavra)).levaPara;
+    if (destino && "erro" in destino) throw new InputError(destino.erro);
+    evento = destino;
+  }
+  const built = buildCommentToDmFlow(input, evento?.flowId);
 
   // Same word, or one that would fire alongside an existing comment keyword
   // (either way round), is refused: the person would get the wrong DM, or two.
-  const all = await listKeywords(db, workspaceId);
   const check = checarPalavra(built.keyword, all, input.levaPara);
   if (check.conflitos.length > 0) {
     const same = check.conflitos.every((c) => c.motivo === "mesma palavra");
@@ -342,6 +353,7 @@ export async function createDraftFlow(
     status: "draft",
     triggerActive: false,
     ...(levaPara ? { levaPara } : {}),
+    ...(built.convite && evento ? { convite: { ...built.convite, flowId: evento.flowId, flowNome: evento.flowNome } } : {}),
   };
 }
 
