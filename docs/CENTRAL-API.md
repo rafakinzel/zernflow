@@ -196,7 +196,7 @@ sem ele, o Instagram não entrega nada depois da resposta ao comentário.
 ```
 
 **Quem já está inscrito neste evento** recebe `jaInscrito` no lugar do convite,
-sempre com o botão "Entrar no grupo VIP", que abre o grupo do lançamento atual (`CURRENT_LAUNCH_VIP_GROUP`, no Borrelli Chat). Não há botão de agenda: no iPhone, o navegador do Instagram não abre a agenda (Rafa, 21/12/2026). `grupoUrl` e `agendaUrl` são ignorados, e uma frase de `jaInscrito` que fale em agenda vira a do grupo VIP, para que uma rotina com instruções antigas não quebre o flow. O flow procura o
+sempre com o botão "Entrar no grupo VIP", que abre o grupo do WhatsApp do próprio flow do evento. Se o flow do evento não tem o botão do grupo, ou tem grupos diferentes, a porta responde `400` e não cria nada: avise a Rafa. Não há botão de agenda: no iPhone, o navegador do Instagram não abre a agenda (Rafa, 21/12/2026). `grupoUrl` e `agendaUrl` são ignorados, e uma frase de `jaInscrito` que fale em agenda vira a do grupo VIP, para que uma rotina com instruções antigas não quebre o flow. O flow procura o
 e-mail que a pessoa deixou no direct na lista em que o flow do evento
 cadastra, então inscrição em outro lançamento não conta. Sem e-mail guardado,
 ela recebe o convite. Se o flow do evento

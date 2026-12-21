@@ -5,6 +5,7 @@ import {
   CENTRAL_DESCRIPTION,
   InputError,
   buildCommentToDmFlow,
+  grupoDoFlow,
   cleanKeyword,
   keywordKey,
   type CommentToDmInput,
@@ -251,11 +252,13 @@ export interface CreatedDraft {
 
 /**
  * The list the event's flow signs people up to, so "already signed up" means
- * this event and no other. Throws before anything is written when the flow
- * can't be read or signs up to a list whose signups are not recorded here:
- * nobody would be recognised, and the material's word would be taken.
+ * this event and no other, and the VIP group its buttons open, which the
+ * reminder carries. Throws before anything is written when the flow can't be
+ * read, signs up to a list whose signups are not recorded here (nobody would
+ * be recognised) or has no single VIP group: the material's word would be
+ * taken by a flow that cannot work.
  */
-async function listaDoEvento(db: Db, workspaceId: string, flowId: string): Promise<string> {
+async function doEvento(db: Db, workspaceId: string, flowId: string): Promise<{ lista: string; grupo: string }> {
   const { data, error } = await db.from("flows").select("nodes").eq("workspace_id", workspaceId).eq("id", flowId).maybeSingle();
   if (error) throw new Error(error.message);
   const nodes = (Array.isArray(data?.nodes) ? data.nodes : []) as Array<{ data?: { actionType?: string; listId?: unknown } }>;
@@ -264,7 +267,15 @@ async function listaDoEvento(db: Db, workspaceId: string, flowId: string): Promi
       `O flow do evento não inscreve na lista do lançamento atual (${CURRENT_LAUNCH_LIST_ID}), então ninguém seria reconhecido como já inscrito. Avise a Rafa: falta acertar o lançamento no Borrelli Chat.`
     );
   }
-  return CURRENT_LAUNCH_LIST_ID;
+  const grupo = grupoDoFlow(nodes);
+  if ("erro" in grupo) {
+    throw new InputError(
+      grupo.erro === "nenhum"
+        ? "O flow do evento não tem o botão do grupo VIP (link do WhatsApp), e é dele que a isca tira o link do lembrete. Avise a Rafa: falta o botão do grupo no flow do evento."
+        : "O flow do evento tem links de grupo do WhatsApp diferentes, e a isca não sabe qual usar no lembrete. Avise a Rafa: deixe um grupo só no flow do evento."
+    );
+  }
+  return { lista: CURRENT_LAUNCH_LIST_ID, grupo: grupo.grupo };
 }
 
 /**
@@ -294,8 +305,8 @@ export async function createDraftFlow(
     if (destino && "erro" in destino) throw new InputError(destino.erro);
     evento = destino;
   }
-  const lista = evento ? await listaDoEvento(db, workspaceId, evento.flowId) : undefined;
-  const built = buildCommentToDmFlow(input, evento?.flowId, lista);
+  const doFlow = evento ? await doEvento(db, workspaceId, evento.flowId) : undefined;
+  const built = buildCommentToDmFlow(input, evento?.flowId, doFlow?.lista, doFlow?.grupo);
 
   // Same word, or one that would fire alongside an existing comment keyword
   // (either way round), is refused: the person would get the wrong DM, or two.
@@ -373,7 +384,7 @@ export async function createDraftFlow(
     status: "draft",
     triggerActive: false,
     ...(levaPara ? { levaPara } : {}),
-    ...(built.convite && evento ? { convite: { ...built.convite, flowId: evento.flowId, flowNome: evento.flowNome, reconheceInscritos: Boolean(lista) } } : {}),
+    ...(built.convite && evento ? { convite: { ...built.convite, flowId: evento.flowId, flowNome: evento.flowNome, reconheceInscritos: Boolean(doFlow?.lista) } } : {}),
   };
 }
 

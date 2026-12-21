@@ -18,8 +18,6 @@
  * after a first message that already carried the link would never arrive.
  */
 
-import { CURRENT_LAUNCH_VIP_GROUP } from "@/lib/current-launch";
-
 export const CENTRAL_CREATED_VIA = "central_agent";
 
 /** What Rafa sees under the flow's name in the builder. */
@@ -64,8 +62,8 @@ export interface ConviteInput {
   /** Sent in place of the invitation to whoever is already signed up to this event. */
   jaInscrito: string;
   /**
-   * Ignored: the button on `jaInscrito` always opens the launch's VIP group
-   * (`CURRENT_LAUNCH_VIP_GROUP`). It replaced a calendar link (Rafa,
+   * Ignored: the button on `jaInscrito` opens the VIP group found in the
+   * event's own flow (`grupoDoFlow`). It replaced a calendar link (Rafa,
    * 21/12/2026): Instagram's browser on the iPhone opens neither the Google
    * login nor the phone's own calendar.
    */
@@ -73,6 +71,27 @@ export interface ConviteInput {
 }
 
 const BOTAO_GRUPO = "Entrar no grupo VIP";
+/**
+ * The VIP group of an event's flow: the WhatsApp group its buttons open. The
+ * lead magnets of a launch take it from there (Rafa, 21/12/2026), so a new
+ * launch only needs its own event flow and nobody has to remember a link.
+ * An error when the flow has none, or more than one, to choose from.
+ */
+export function grupoDoFlow(nodes: unknown): { grupo: string } | { erro: "nenhum" | "varios" } {
+  const grupos = new Set<string>();
+  for (const node of Array.isArray(nodes) ? nodes : []) {
+    for (const m of Array.isArray(node?.data?.messages) ? node.data.messages : []) {
+      for (const b of Array.isArray(m?.buttons) ? m.buttons : []) {
+        const url = typeof b?.url === "string" ? b.url.trim() : "";
+        if (b?.type === "url" && /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+\/?$/.test(url)) grupos.add(url.replace(/\/$/, ""));
+      }
+    }
+  }
+  if (grupos.size === 0) return { erro: "nenhum" };
+  if (grupos.size > 1) return { erro: "varios" };
+  return { grupo: [...grupos][0] };
+}
+
 const FRASE_GRUPO = "Se ainda não entrou no grupo VIP, entra pelo botão abaixo.";
 
 /** The reminder points to the group, never to a calendar that does not open. */
@@ -164,7 +183,9 @@ export function buildCommentToDmFlow(
   input: CommentToDmInput,
   destinoId?: string,
   /** The event's ActiveCampaign list, when its signups are known here. */
-  listaDoEvento?: string
+  listaDoEvento?: string,
+  /** The VIP group the event's flow sends people to (`grupoDoFlow`). */
+  grupoDoEvento?: string
 ): CommentToDmFlow {
   if (typeof input.keyword !== "string" || !cleanKeyword(input.keyword)) {
     throw new InputError("keyword é obrigatório.");
@@ -232,7 +253,7 @@ export function buildCommentToDmFlow(
       // An old routine may still send the calendar sentence and `agendaUrl`:
       // the sentence becomes the group's, the link is never used.
       jaInscrito: semAgenda(textoDoConvite(input.convite.jaInscrito, "jaInscrito", MAX_DM_LENGTH)),
-      grupoUrl: CURRENT_LAUNCH_VIP_GROUP,
+      ...(grupoDoEvento ? { grupoUrl: grupoDoEvento } : {}),
     };
     if (!destinoId) throw new InputError("O convite precisa do flow do evento no ar.");
   }
