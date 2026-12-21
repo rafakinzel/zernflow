@@ -96,7 +96,8 @@ reply button, never with the link (`convite` in
 The condition field `event_signup:<list id>` asks whether the e-mail the person
 left is on that launch's list, from `sales_signups`; one list is one launch.
 Only `CURRENT_LAUNCH_LIST_ID` (`lib/current-launch.ts`) is recorded there, so
-change it for each new launch or nobody is recognised. Rows are never removed:
+change it for each new launch or nobody is recognised; change
+`CURRENT_LAUNCH_VIP_GROUP` with it, the group the reminder of a lead magnet opens. Rows are never removed:
 someone who leaves the list still counts as signed up. The read lives in the engine, never in the Central's door.
 
 ## The keyword always starts over
