@@ -1,11 +1,10 @@
-import { CURRENT_LAUNCH_VIP_GROUP } from "@/lib/current-launch";
 import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/types/database";
 import { createFakeSupabase } from "@/lib/flow-engine/fake-supabase";
 import { buildDesiredTriggers } from "@/lib/flow-triggers";
 import { materiaisDoFlow } from "@/lib/materiais/conferir-link";
-import { InputError, buildCommentToDmFlow } from "./flow-template";
+import { InputError, buildCommentToDmFlow, grupoDoFlow } from "./flow-template";
 import { createDraftFlow } from "./store";
 import { buildMapa } from "./mapa";
 
@@ -26,9 +25,10 @@ const input = {
     grupoUrl: "https://chat.whatsapp.com/abc",
   },
 };
+const GRUPO = "https://chat.whatsapp.com/LpwqkFdrkNDGJ1GHs8p0VO";
 const EVENTO = "22222222-2222-2222-2222-222222222222";
 
-function evento(no_ar = true, lista = "26") {
+function evento(no_ar = true, lista = "26", grupo: string | null = GRUPO) {
   const keywords = [{ value: "IMERSAO", matchType: "exact" }];
   return {
     flows: [{
@@ -39,6 +39,7 @@ function evento(no_ar = true, lista = "26") {
       nodes: [
         { id: "t", type: "trigger", data: { triggerType: "comment_keyword", keywords } },
         { id: "oi", type: "sendMessage", data: { messages: [{ text: "Vamos iniciar sua inscrição?" }] } },
+        ...(grupo ? [{ id: "vip", type: "sendMessage", data: { messages: [{ text: "Entra no grupo", buttons: [{ type: "url", title: "Entrar no grupo VIP", url: grupo }] }] } }] : []),
         { id: "ac", type: "action", data: { actionType: "activeCampaign", listId: lista } },
       ],
       edges: [{ id: "e", source: "t", target: "oi" }],
@@ -110,6 +111,8 @@ describe("creating it through the door", () => {
     const criado = await createDraftFlow(db.client as unknown as Db, "ws", input);
     expect(criado).toMatchObject({ status: "draft", triggerActive: false, convite: { flowId: EVENTO, flowNome: "Imersão", reconheceInscritos: true } });
     const flow = db.on("flows", "insert")[0].payload as any;
+    const lembrete = flow.nodes.find((n: any) => n.id.endsWith("lembrete"));
+    expect(lembrete.data.messages[0].buttons).toEqual([{ type: "url", title: "Entrar no grupo VIP", url: GRUPO }]);
     expect(flow.status).toBe("draft");
     expect((db.on("triggers", "insert")[0].payload as any).is_active).toBe(false);
 
@@ -131,7 +134,24 @@ describe("creating it through the door", () => {
     await expect(createDraftFlow(db.client as unknown as Db, "ws", input)).rejects.toBeInstanceOf(InputError);
     expect(db.calls.every((c) => c.op === "select")).toBe(true);
   });
-  it("always sends the launch's VIP group to whoever is signed up, whatever an old routine asks", () => {
+
+  it("refuses an event whose flow has no VIP group, and writes nothing", async () => {
+    const db = comId(evento(true, "26", null));
+    await expect(createDraftFlow(db.client as unknown as Db, "ws", input)).rejects.toThrow(/grupo VIP/);
+    expect(db.on("flows", "insert")).toHaveLength(0);
+  });
+
+  it("takes the VIP group from the event's flow, and only when there is one", () => {
+    const flow = (...urls: string[]) => [
+      { data: { messages: [{ text: "a", buttons: urls.map((url) => ({ type: "url", title: "Entrar no grupo VIP", url })) }] } },
+      { data: { messages: [{ text: "b", buttons: [{ type: "url", title: "Site", url: "https://thiagoborrelli.com" }] }] } },
+    ];
+    expect(grupoDoFlow(flow(GRUPO, GRUPO + "/"))).toEqual({ grupo: GRUPO });
+    expect(grupoDoFlow(flow())).toEqual({ erro: "nenhum" });
+    expect(grupoDoFlow(flow(GRUPO, "https://chat.whatsapp.com/Outro"))).toEqual({ erro: "varios" });
+  });
+
+  it("sends the event's VIP group to whoever is signed up, whatever an old routine asks", () => {
     const nodes = buildCommentToDmFlow(
       {
         ...input,
@@ -143,11 +163,12 @@ describe("creating it through the door", () => {
         },
       } as any,
       EVENTO,
-      "26"
+      "26",
+      GRUPO
     ).nodes as any[];
     const lembrete = nodes.find((n) => n.id.endsWith("lembrete")).data.messages[0];
     expect(lembrete.text).toBe("Boora! Dia 13 de janeiro. Se ainda não entrou no grupo VIP, entra pelo botão abaixo. Até lá!");
-    expect(lembrete.buttons).toEqual([{ type: "url", title: "Entrar no grupo VIP", url: CURRENT_LAUNCH_VIP_GROUP }]);
+    expect(lembrete.buttons).toEqual([{ type: "url", title: "Entrar no grupo VIP", url: GRUPO }]);
     expect(JSON.stringify(nodes)).not.toContain("calendar.google");
   });
 });
